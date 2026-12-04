@@ -1,0 +1,23 @@
+{% load static i18n %}
+<dialog id="designComparisonViewer" class="design-comparison-viewer" aria-labelledby="comparisonTitle" tabindex="-1">
+    <header class="comparison-toolbar"><div class="comparison-brand"><img src="{% static 'fabro-logo.png' %}" alt="FABRO"><div><h1 id="comparisonTitle">{% translate 'Design Comparison Viewer' %}</h1><p class="comparison-identity" data-comparison-identity></p></div></div><div class="comparison-toolbar-actions">
+        <button type="button" data-comparison-action="fit" title="{% translate 'Fit both viewers' %}">{% translate 'Fit Both' %}</button>
+        <button type="button" data-comparison-action="split" title="{% translate 'Restore split view' %}">{% translate 'Split View' %}</button>
+        <a data-comparison-download download title="{% translate 'Download the file in the active panel' %}">{% translate 'Download' %}</a>
+        <button type="button" data-comparison-action="fullscreen" aria-label="{% translate 'Toggle browser fullscreen' %}" title="{% translate 'Fullscreen' %}">⛶</button>
+        <button type="button" data-comparison-action="close" aria-label="{% translate 'Close comparison viewer' %}" title="{% translate 'Close' %}">✕</button>
+    </div></header>
+    <p class="comparison-notice" data-comparison-notice role="status" hidden></p>
+    <div class="comparison-carousels">
+        <section class="comparison-carousel" data-comparison-carousel="reference" aria-label="{% translate 'Reference files' %}"><header><strong>{% translate 'Reference Set' %} <span data-carousel-count>(0)</span></strong><div><button type="button" data-carousel-step="-1" aria-label="{% translate 'Previous reference file' %}">‹</button><button type="button" data-carousel-step="1" aria-label="{% translate 'Next reference file' %}">›</button></div></header><div class="comparison-thumbnails" data-carousel-strip tabindex="0" aria-label="{% translate 'Reference thumbnails' %}"></div></section>
+        <section class="comparison-carousel" data-comparison-carousel="upload" aria-label="{% translate 'Designer uploads' %}"><header><strong>{% translate 'Designer Uploads' %} <span data-carousel-count>(0)</span></strong><div><button type="button" data-carousel-step="-1" aria-label="{% translate 'Previous designer upload' %}">‹</button><button type="button" data-carousel-step="1" aria-label="{% translate 'Next designer upload' %}">›</button></div></header><div class="comparison-thumbnails" data-carousel-strip tabindex="0" aria-label="{% translate 'Designer thumbnails' %}"></div></section>
+        <section class="comparison-approval-selector"><span class="comparison-eyebrow">{% translate "Review & decisions" %}</span><strong data-approval-column-heading>{% translate "Approval Workspace" %}</strong><span>{% translate "Current review · all recorded cycles" %}</span></section>
+    </div>
+    <nav class="comparison-mobile-tabs" aria-label="{% translate 'Comparison panel' %}"><button type="button" data-mobile-side="reference">{% translate 'Reference' %}</button><button type="button" data-mobile-side="upload">{% translate 'Designer' %}</button><button type="button" data-mobile-side="approval">{% translate 'Approval' %}</button></nav>
+    <div class="comparison-workspace" data-comparison-workspace>
+        {% translate 'Reference Viewer' as reference_label %}{% include 'management/includes/design_comparison_panel.html' with side='reference' label=reference_label %}
+        {% translate 'Designer Upload' as upload_label %}{% include 'management/includes/design_comparison_panel.html' with side='upload' label=upload_label %}
+        <aside class="comparison-approval-panel" data-comparison-approval aria-label="{% translate 'Approval Workspace' %}" tabindex="0"><div data-comparison-approval-files></div><div data-comparison-pattern-chat class="comparison-pattern-chat-panel"></div></aside>
+    </div>
+    <footer class="comparison-information" data-comparison-information></footer>
+</dialog>

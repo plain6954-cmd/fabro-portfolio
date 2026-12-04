@@ -1,0 +1,551 @@
+/* Right-side Approval Workspace inside Design Comparison Viewer */
+:host {
+    display: block;
+    color-scheme: dark;
+    color: #f3e7eb;
+    font: inherit;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+.comparison-approval-document {
+    --review-muted: #afa0a9;
+    --review-line: #ff5a6e29;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: #f3e7eb;
+    font: inherit;
+}
+
+.comparison-approval-document [hidden] {
+    display: none !important;
+}
+
+/* REGION A: Fixed Top Approval Controls */
+.comparison-approval-top-region {
+    flex: 0 0 auto;
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid #ff5a6e29;
+    background: #1b161e;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    z-index: 2;
+}
+
+.workspace-approval-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.workspace-eyebrow {
+    color: #ff7884;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+
+.workspace-heading-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.workspace-design-name {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #f3e7eb;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.25;
+}
+
+.review-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    background: #ffffff0a;
+    border: 1px solid #ffffff15;
+    white-space: nowrap;
+}
+
+.review-status.pending, .stage-badge.pending {
+    background: #eec8781a;
+    border-color: #eec8784d;
+    color: #ffd88a;
+}
+
+.review-status.approved, .stage-badge.approved {
+    background: #48916724;
+    border-color: #48916766;
+    color: #8dd9af;
+}
+
+.review-status.partially_approved {
+    background: #5b8cff1f;
+    border-color: #5b8cff52;
+    color: #9cbaff;
+}
+
+.review-status.rejected, .stage-badge.rejected {
+    background: #e14d6224;
+    border-color: #e14d6266;
+    color: #ff98a5;
+}
+
+.review-status.skipped_uploader, .stage-badge.skipped {
+    background: #ffffff08;
+    border-color: #ffffff15;
+    color: #a49aa1;
+}
+
+/* 2-Column Parallel Status Grid for CAD & PTM */
+.cad-ptm-review-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.cad-ptm-card {
+    background: #130e15;
+    border: 1px solid #ff5a6e24;
+    border-radius: 7px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cad-ptm-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+.stage-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.stage-undo-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #ff5a6e38;
+    border-radius: 5px;
+    background: #231a24;
+    color: #d9c5d0;
+    font-size: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.stage-undo-btn:hover {
+    background: #422634;
+    border-color: #ff8e9b;
+    color: #fff2f5;
+}
+
+.stage-undo-btn:active {
+    transform: scale(0.95);
+}
+
+.card-role-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ff8e9b;
+    letter-spacing: 0.05em;
+}
+
+.stage-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+
+.cad-ptm-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 18px;
+    justify-content: center;
+}
+
+.card-reviewer-meta {
+    font-size: 10px;
+    color: #bfaeb8;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.reviewer-name {
+    font-weight: 600;
+    color: #ecdbe1;
+}
+
+.reviewer-time {
+    color: #8f7f89;
+}
+
+.card-empty-prompt {
+    font-size: 10px;
+    color: #7d6e77;
+    font-style: italic;
+}
+
+.card-reviewer-comment {
+    margin: 4px 0 0 0;
+    font-size: 10px;
+    line-height: 1.35;
+    color: #d1c5cc;
+    word-break: break-word;
+}
+
+.stage-classification {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 4px;
+    border-radius: 3px;
+    display: inline-block;
+    align-self: flex-start;
+}
+
+.classification-minor {
+    background: #5085a522;
+    color: #82c4e8;
+}
+
+.classification-major {
+    background: #d6722822;
+    color: #f7a260;
+}
+
+/* Action row: Minor/Major toggle and Approve/Reject buttons */
+.review-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #130e15;
+    border: 1px solid #ff5a6e24;
+    border-radius: 7px;
+    padding: 5px 8px;
+}
+
+.change-type-segment {
+    display: flex;
+    background: #09060b;
+    border: 1px solid #ffffff15;
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.segment-label {
+    position: relative;
+    cursor: pointer;
+    margin: 0;
+}
+
+.segment-label input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.segment-pill {
+    display: block;
+    padding: 3px 9px;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 4px;
+    color: #8c7d86;
+    transition: background 0.15s, color 0.15s;
+    user-select: none;
+}
+
+.segment-label input:checked + .segment-pill {
+    background: #ff5a6e26;
+    color: #ff8e9b;
+}
+
+.review-buttons-compact {
+    display: flex;
+    gap: 6px;
+}
+
+.review-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.05s;
+}
+
+.review-btn:active {
+    transform: scale(0.97);
+}
+
+.btn-approve {
+    background: #20543c;
+    border-color: #3b885c;
+    color: #e2fbe9;
+}
+
+.btn-approve:hover {
+    background: #28684a;
+}
+
+.btn-reject {
+    background: #822230;
+    border-color: #bc3e51;
+    color: #ffe6ea;
+}
+
+.btn-reject:hover {
+    background: #9b283a;
+}
+
+.review-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Admin switch row */
+.admin-stage-select-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    color: #afa0a9;
+    padding-bottom: 2px;
+}
+
+.admin-stage-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #ff98a5;
+}
+
+/* History Drawer */
+.approval-history-drawer {
+    border-top: 1px solid #ff5a6e1f;
+    padding-top: 5px;
+}
+
+.approval-history-drawer summary {
+    font-size: 10px;
+    color: #b5a3ad;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+}
+
+.approval-history-drawer summary:hover {
+    color: #f3e7eb;
+}
+
+.history-drawer-content {
+    max-height: 130px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 6px 4px;
+    font-size: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.cycle-summary-item {
+    border: 1px solid #ffffff0d;
+    background: #ffffff04;
+    border-radius: 6px;
+    padding: 6px 8px;
+}
+
+.cycle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.cycle-event-row {
+    padding-left: 6px;
+    border-left: 2px solid #ff5a6e33;
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.event-comment {
+    margin: 2px 0 0;
+    color: #d1c0cb;
+    font-style: italic;
+}
+
+.workspace-feedback {
+    padding: 6px 10px;
+    border: 1px solid #e14d6260;
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 0;
+}
+
+.workspace-feedback.success {
+    border-color: #489167;
+    color: #a8e2bf;
+}
+
+.workspace-feedback.error {
+    color: #ffacb5;
+}
+
+.comparison-approval-document :is(button, summary, textarea, select):focus-visible {
+    outline: 2px solid #ff7884;
+    outline-offset: 2px;
+}
+
+.review-status.reset {
+    background: #f0b67f1f;
+    border-color: #f0b67f55;
+    color: #f4c596;
+    gap: 4px;
+}
+
+.cycle-reset-row {
+    border-left-color: #f0b67f99;
+    background: #f0b67f09;
+    padding: 4px 6px;
+    border-radius: 0 5px 5px 0;
+}
+
+.comparison-reset-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(11, 8, 13, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+.comparison-reset-dialog {
+    width: min(380px, 100%);
+    background: #1b161e;
+    border: 1px solid #ff5a6e44;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.comparison-reset-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.comparison-reset-form h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff2f6;
+}
+
+.comparison-reset-desc {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #b7a7b1;
+}
+
+.comparison-reset-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #d9c8d2;
+}
+
+.comparison-reset-label span {
+    color: #9e8d97;
+}
+
+.comparison-reset-textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ff5a6e33;
+    border-radius: 7px;
+    background: #120d14;
+    color: #f3e7eb;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.45;
+    resize: vertical;
+}
+
+.comparison-reset-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 2px;
+}
+
+.btn-reset-cancel {
+    background: #271f29;
+    border-color: #4f3d47;
+    color: #ddd0d7;
+}
+
+.btn-reset-confirm {
+    background: #7c2a3a;
+    border-color: #bc4b5f;
+    color: #fff0f3;
+}
+
+.btn-reset-confirm:hover {
+    background: #963447;
+}

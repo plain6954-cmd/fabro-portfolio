@@ -1,0 +1,124 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}<template data-fabro-page-head>{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+{% endif %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% translate "Approval Inbox - Fabro Leather" %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/workflow.css' %}" rel="stylesheet" data-fabro-page-asset>
+{% if is_htmx_request %}</template>{% else %}
+</head>
+<body>
+    {% include 'management/base.html' %}
+{% endif %}
+
+    <div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}">
+    <main class="workflow-page">
+        <header class="workflow-header">
+            <div>
+                <h1 class="workflow-title"><i class="fas fa-user-check"></i> {% translate "Approval Inbox" %}</h1>
+                <p class="workflow-subtitle">{% blocktranslate with role=profile.get_approval_role_display %}{{ role }} reviews assigned to your account.{% endblocktranslate %}</p>
+            </div>
+            <div class="workflow-header-actions">
+                <a href="{% url 'notification_list' %}" class="workflow-btn secondary" {% activity_attrs 'notification.view' %}>
+                    <i class="fas fa-bell"></i> {% translate "Notifications" %}
+                </a>
+                <a href="{% url 'complaint_list' %}" class="workflow-btn secondary" {% activity_attrs 'complaint.view' %}>
+                    <i class="fas fa-list"></i> {% translate "All Complaints" %}
+                </a>
+            </div>
+        </header>
+
+        <section class="workflow-panel" aria-labelledby="pending-approvals-title">
+            <h2 class="workflow-section-title" id="pending-approvals-title">
+                <i class="fas fa-hourglass-half"></i> {% translate "Active Reviews" %}
+                <span class="status-pill pending">{% blocktranslate with count=active_approvals|length %}{{ count }} active{% endblocktranslate %}</span>
+            </h2>
+
+            {% if active_approvals %}
+                <div class="workflow-items">
+                    {% for approval in active_approvals %}
+                        {% widthratio approval.progress.decided approval.progress.total 100 as progress_percent %}
+                        <article class="workflow-item">
+                            <div class="workflow-item-top">
+                                <div>
+                                    <h3 class="workflow-id">{{ approval.complaint.complaint_id }}</h3>
+                                    <div class="workflow-meta">
+                                        {{ approval.complaint.get_complaint_type_display }} | {% blocktranslate with round=approval.approval_round %}Round {{ round }}{% endblocktranslate %}
+                                        {% if approval.review_stage == 'reconsideration' %}| {% translate "Reconsideration" %}{% endif %}
+                                    </div>
+                                </div>
+                                <span class="status-pill {{ approval.status }}">
+                                    <i class="fas {% if approval.status == 'approved' %}fa-check{% elif approval.status == 'rejected' %}fa-times{% else %}fa-clock{% endif %}"></i>
+                                    {{ approval.get_status_display }}
+                                </span>
+                            </div>
+
+                            <div class="workflow-facts">
+                                <div class="fact">
+                                    <span class="fact-label">{% translate "Country" %}</span>
+                                    <span class="fact-value">{{ approval.complaint.country|default:"-" }}</span>
+                                </div>
+                                <div class="fact">
+                                    <span class="fact-label">{% translate "Factory Priority" %}</span>
+                                    <span class="fact-value">{{ approval.complaint.get_factory_priority_display|default:"-" }}</span>
+                                </div>
+                            </div>
+
+                            <div class="progress-row" aria-label="{{ approval.progress.decided }} of {{ approval.progress.total }} reviews complete">
+                                <div class="progress-track"><div class="progress-fill" style="width: {{ progress_percent }}%;"></div></div>
+                                <span class="progress-copy">{{ approval.progress.decided }}/{{ approval.progress.total }}</span>
+                            </div>
+
+                            <div class="workflow-actions">
+                                <a href="{% url 'approval_review' approval.id %}" class="workflow-btn" {% activity_attrs 'workflow.view' %}>
+                                    <i class="fas fa-clipboard-check"></i>
+                                    {% if approval.review_stage == 'reconsideration' %}
+                                        Reconsider Complaint
+                                    {% elif approval.status == 'pending' %}Review Complaint{% else %}Edit My Review{% endif %}
+                                </a>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-workflow">
+                    <i class="fas fa-check-circle"></i>
+                    <strong>{% translate "No reviews waiting" %}</strong>
+                    <p>{% translate "New approval requests will appear here." %}</p>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="workflow-panel" style="margin-top: 1rem;" aria-labelledby="recent-decisions-title">
+            <h2 class="workflow-section-title" id="recent-decisions-title">
+                <i class="fas fa-history"></i> {% translate "Recent Decisions" %}
+            </h2>
+            {% if recent_decisions %}
+                <div class="approval-rail">
+                    {% for approval in recent_decisions %}
+                        <div class="approval-step {{ approval.status }}">
+                            <div class="approval-role">{{ approval.approver_role }}</div>
+                            <div class="approval-person">
+                                <strong>{{ approval.complaint.complaint_id }} | {% blocktranslate with round=approval.approval_round %}Round {{ round }}{% endblocktranslate %}{% if approval.review_stage == 'reconsideration' %} | {% translate "Reconsideration" %}{% endif %}</strong>
+                                <span>{{ approval.comment|default:"No comment provided"|truncatechars:110 }}</span>
+                            </div>
+                            <span class="status-pill {{ approval.status }}">{{ approval.get_status_display }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-workflow">{% translate "No decisions submitted yet." %}</div>
+            {% endif %}
+        </section>
+    </main>
+    </div>
+{% if not is_htmx_request %}
+</body>
+</html>
+{% endif %}

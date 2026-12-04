@@ -1,0 +1,2341 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}
+<template data-fabro-page-head>
+{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+{% endif %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% translate "Master Settings - Fabro Leather" %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <style data-fabro-page-asset>
+        .page-container {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 12px 18px 18px;
+            box-sizing: border-box;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .page-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--dark-text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.15rem;
+        }
+
+        body.light-mode .page-title {
+            color: var(--light-text);
+        }
+
+        .page-subtitle {
+            color: var(--dark-text-secondary);
+            font-size: 0.8rem;
+            margin: 0;
+        }
+
+        body.light-mode .page-subtitle {
+            color: var(--light-text-secondary);
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 12px;
+            align-items: start;
+        }
+
+        .form-section {
+            background: var(--dark-surface);
+            border-radius: 10px;
+            padding: 12px 14px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            height: fit-content;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .form-section {
+            background: var(--light-surface);
+            border-color: #e2e8f0;
+        }
+
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .form-group {
+            margin-bottom: 0.75rem;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: var(--dark-text);
+            margin-bottom: 0.25rem;
+            font-size: 0.78rem;
+        }
+
+        body.light-mode .form-label {
+            color: var(--light-text);
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            height: 34px;
+            padding: 0.4rem 0.7rem;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            background-color: var(--dark-card);
+            color: var(--dark-text);
+            font-size: 0.82rem;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .form-input,
+        body.light-mode .form-select {
+            background-color: var(--light-card);
+            color: var(--light-text);
+            border-color: #cbd5e1;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            text-decoration: none;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+            width: 100%;
+            height: 36px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(220, 38, 38, 0.35);
+        }
+
+        .settings-section {
+            background: var(--dark-surface);
+            border-radius: 10px;
+            padding: 12px 14px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            min-width: 0;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .settings-section {
+            background: var(--light-surface);
+            border-color: #e2e8f0;
+        }
+
+        /* 1. Main Desktop Grid: 4 columns on >=1400px, 3 on 1100-1399, 2 on 700-1099, 1 on <700 */
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            align-items: start;
+        }
+
+        /* 2 & 3. Dynamic content-driven card height */
+        .category-card {
+            background: var(--dark-card);
+            border-radius: 10px;
+            padding: 10px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            height: fit-content;
+            min-height: 0;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .category-card {
+            background: var(--light-card);
+            border-color: #f1f5f9;
+        }
+
+        .category-card:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        body.light-mode .category-card:hover {
+            border-color: #cbd5e1;
+        }
+
+        /* 4. Compact Card Header */
+        .category-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            min-height: 32px;
+            flex-shrink: 0;
+            min-width: 0;
+        }
+
+        .category-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--dark-text);
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        body.light-mode .category-title {
+            color: var(--light-text);
+        }
+
+        .category-title-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .category-count {
+            background: var(--primary-color);
+            color: white;
+            padding: 0.15rem 0.5rem;
+            border-radius: 14px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            min-width: 24px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .category-icon {
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78rem;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .icon-channel { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .icon-country { background: linear-gradient(135deg, #10b981, #059669); }
+        .icon-person { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .icon-case { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .icon-series { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .icon-material { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+
+        /* 5 & 7. Compact List Items and Internal Scrolling */
+        .settings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 210px;
+            overflow-y: auto;
+            padding-right: 3px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(220, 38, 38, 0.45) transparent;
+        }
+
+        .settings-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .settings-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .settings-list::-webkit-scrollbar-thumb {
+            background: rgba(220, 38, 38, 0.4);
+            border-radius: 4px;
+        }
+        .settings-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(220, 38, 38, 0.75);
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 44px;
+            padding: 5px 8px 5px 10px;
+            background: var(--dark-surface);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s ease;
+            gap: 6px;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .setting-item {
+            background: var(--light-surface);
+            border-color: #e2e8f0;
+        }
+
+        .setting-item:hover {
+            background: rgba(255, 255, 255, 0.035);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .setting-item:hover {
+            background: rgba(0, 0, 0, 0.02);
+            border-color: #cbd5e1;
+        }
+
+        .setting-name {
+            color: var(--dark-text);
+            font-size: 0.82rem;
+            font-weight: 500;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        body.light-mode .setting-name {
+            color: var(--light-text);
+        }
+
+        /* 6. Action Buttons: 34px x 34px */
+        .setting-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .action-btn {
+            padding: 0;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            color: white;
+            font-size: 0.78rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            min-height: 34px !important;
+            text-decoration: none;
+            box-sizing: border-box;
+        }
+
+        .action-btn.edit {
+            background-color: var(--warning-color, #f59e0b);
+        }
+
+        .action-btn.delete {
+            background-color: var(--error-color, #ef4444);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 1rem 0.5rem;
+            color: var(--dark-text-secondary);
+            font-style: italic;
+            font-size: 0.78rem;
+        }
+
+        body.light-mode .empty-state {
+            color: var(--light-text-secondary);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background: var(--dark-surface);
+            margin: 10% auto;
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 480px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .modal-content {
+            background: var(--light-surface);
+            border-color: #e2e8f0;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .modal-header {
+            border-bottom-color: #e2e8f0;
+        }
+
+        .modal-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--dark-text);
+        }
+
+        body.light-mode .modal-title {
+            color: var(--light-text);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            color: var(--dark-text-secondary);
+            cursor: pointer;
+            padding: 0.4rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        body.light-mode .close-btn {
+            color: var(--light-text-secondary);
+        }
+
+        .close-btn:hover {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--error-color);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+            margin-top: 1.25rem;
+        }
+
+        .btn-secondary {
+            background: var(--dark-card);
+            color: var(--dark-text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .btn-secondary {
+            background: var(--light-card);
+            color: var(--light-text-secondary);
+            border-color: #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: var(--dark-surface);
+            color: var(--dark-text);
+        }
+
+        body.light-mode .btn-secondary:hover {
+            background: var(--light-surface);
+            color: var(--light-text);
+        }
+
+        /* 10. Responsive Breakpoints */
+        /* Desktop / Smaller Laptop: 1100px - 1399px -> 3 columns */
+        @media (max-width: 1399px) {
+            .category-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        /* Tablet: 700px - 1099px -> 2 columns, form stacked on top */
+        @media (min-width: 700px) and (max-width: 1099px) {
+            .content-grid {
+                grid-template-columns: 1fr !important;
+                gap: 12px;
+            }
+
+            .category-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 12px;
+            }
+        }
+
+        /* Mobile: < 700px -> 1 column */
+        @media (max-width: 699px) {
+            .page-container {
+                padding: 8px 10px 14px;
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr !important;
+                gap: 10px;
+            }
+
+            .form-section,
+            .settings-section {
+                padding: 10px 12px;
+            }
+
+            .category-grid {
+                grid-template-columns: 1fr !important;
+                gap: 10px;
+            }
+
+            .category-card {
+                padding: 10px;
+            }
+
+            .setting-item {
+                padding: 6px 8px;
+            }
+
+            .form-input,
+            .form-select,
+            .btn-primary {
+                height: 44px;
+            }
+
+            .action-btn {
+                width: 44px !important;
+                height: 44px !important;
+                min-width: 44px !important;
+                min-height: 44px !important;
+            }
+        }
+
+        /* ==========================================================================
+           Material Master Variant Management — Compact Modal & Animated Rows
+           ========================================================================== */
+        .material-modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        .material-modal-container {
+            background-color: #161a22;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 540px;
+            padding: 20px 22px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            animation: materialModalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes materialModalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        /* Header */
+        .material-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .material-modal-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .material-modal-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .material-btn-cancel-icon,
+        .material-btn-save-icon {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            min-height: 38px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            box-sizing: border-box;
+            text-decoration: none;
+            outline: none;
+        }
+
+        .material-btn-cancel-icon {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #94a3b8;
+        }
+
+        .material-btn-cancel-icon:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .material-btn-cancel-icon:focus-visible {
+            box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.4);
+        }
+
+        .material-btn-save-icon {
+            background: #dc2626;
+            border: 1px solid #dc2626;
+            color: #ffffff;
+        }
+
+        .material-btn-save-icon:hover {
+            background: #b91c1c;
+            border-color: #b91c1c;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+        }
+
+        .material-btn-save-icon:focus-visible {
+            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.4);
+        }
+
+        /* First Row: Category | Name (2 equal columns) */
+        .material-modal-row-1 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .material-form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .material-form-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 5px;
+        }
+
+        .material-form-input {
+            width: 100%;
+            height: 38px;
+            min-height: 38px;
+            padding: 0 10px;
+            border-radius: 6px;
+            background-color: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            font-size: 0.85rem;
+            transition: all 0.18s ease;
+            box-sizing: border-box;
+        }
+
+        .material-form-input:focus {
+            outline: none;
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+        }
+
+        .material-form-input[readonly] {
+            background-color: rgba(255, 255, 255, 0.04);
+            color: rgba(255, 255, 255, 0.6);
+            border-color: rgba(255, 255, 255, 0.08);
+            cursor: default;
+        }
+
+        /* Second Row: Material Variant label & Input + Plus button */
+        .material-modal-row-2 {
+            margin-bottom: 12px;
+        }
+
+        .material-variant-input-wrap {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .material-variant-input {
+            flex: 1;
+            height: 38px;
+            min-height: 38px;
+            padding: 0 10px;
+            border-radius: 6px;
+            background-color: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            font-size: 0.85rem;
+            transition: all 0.18s ease;
+            box-sizing: border-box;
+        }
+
+        .material-variant-input:focus {
+            outline: none;
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+        }
+
+        .material-btn-add-variant {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            min-height: 38px;
+            border-radius: 6px;
+            background: #dc2626;
+            border: none;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            flex-shrink: 0;
+            box-sizing: border-box;
+        }
+
+        .material-btn-add-variant:hover {
+            background: #b91c1c;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(220, 38, 38, 0.35);
+        }
+
+        .material-variant-error {
+            color: #f87171;
+            font-size: 0.75rem;
+            margin-top: 4px;
+            display: none;
+        }
+
+        /* Variant List Container: exactly 4 rows before scrolling */
+        .material-variant-list-wrap {
+            position: relative;
+            background: rgba(0, 0, 0, 0.18);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 4px;
+            box-sizing: border-box;
+        }
+
+        .material-variant-list {
+            max-height: 172px; /* 4 rows * 40px + 3 gaps * 4px = 172px */
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-right: 2px;
+            box-sizing: border-box;
+            scrollbar-width: thin;
+            scrollbar-color: #dc2626 rgba(255, 255, 255, 0.05);
+        }
+
+        .material-variant-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        .material-variant-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 4px;
+        }
+        .material-variant-list::-webkit-scrollbar-thumb {
+            background: #dc2626;
+            border-radius: 4px;
+        }
+        .material-variant-list::-webkit-scrollbar-thumb:hover {
+            background: #b91c1c;
+        }
+
+        /* Variant Row */
+        .material-variant-row {
+            height: 40px;
+            min-height: 40px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            padding: 0 8px 0 10px;
+            gap: 10px;
+            box-sizing: border-box;
+            user-select: none;
+            will-change: transform, opacity;
+        }
+
+        .material-variant-row:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .material-variant-row.is-dragging {
+            opacity: 0.45;
+            background: rgba(220, 38, 38, 0.15) !important;
+            border: 1px dashed #dc2626 !important;
+        }
+
+        .material-variant-row.is-drag-over {
+            border-top: 2px solid #dc2626 !important;
+        }
+
+        .material-variant-drag-handle {
+            color: #64748b;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            font-size: 0.85rem;
+            transition: color 0.15s ease;
+        }
+
+        .material-variant-drag-handle:hover {
+            color: #cbd5e1;
+        }
+
+        .material-variant-name {
+            flex: 1;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.9);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .material-btn-delete-row {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: transparent;
+            border: none;
+            color: #ef4444;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .material-btn-delete-row:hover {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+        }
+
+        .material-variant-empty {
+            padding: 24px 16px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        /* Animations */
+        .material-variant-row.is-entering {
+            animation: materialVariantSweepIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes materialVariantSweepIn {
+            from {
+                opacity: 0;
+                transform: translate3d(0, -20px, 0) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+        }
+
+        .material-variant-row.is-exiting {
+            pointer-events: none;
+            animation: materialVariantSlideOut 260ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes materialVariantSlideOut {
+            from {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: translate3d(-60px, 0, 0) scale(0.97);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .material-variant-row.is-entering,
+            .material-variant-row.is-exiting {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Light Mode */
+        body.light-mode .material-modal-container {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+        }
+
+        body.light-mode .material-modal-header {
+            border-bottom-color: #e2e8f0;
+        }
+
+        body.light-mode .material-modal-title {
+            color: #0f172a;
+        }
+
+        body.light-mode .material-btn-cancel-icon {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #475569;
+        }
+
+        body.light-mode .material-btn-cancel-icon:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        body.light-mode .material-form-label {
+            color: #475569;
+        }
+
+        body.light-mode .material-form-input,
+        body.light-mode .material-variant-input {
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+            color: #0f172a;
+        }
+
+        body.light-mode .material-form-input[readonly] {
+            background-color: #e2e8f0;
+            color: #64748b;
+        }
+
+        body.light-mode .material-variant-list-wrap {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+        }
+
+        body.light-mode .material-variant-row {
+            background: #ffffff;
+            border-color: #e2e8f0;
+        }
+
+        body.light-mode .material-variant-row:hover {
+            background: #f1f5f9;
+        }
+
+        body.light-mode .material-variant-name {
+            color: #0f172a;
+        }
+
+        body.light-mode .material-variant-drag-handle {
+            color: #94a3b8;
+        }
+
+        body.light-mode .material-variant-drag-handle:hover {
+            color: #475569;
+        }
+
+        body.light-mode .material-variant-empty {
+            color: #64748b;
+        }
+
+        /* Mobile & Tablet responsiveness */
+        @media (max-width: 480px) {
+            .material-modal-container {
+                padding: 16px 14px;
+                border-radius: 10px;
+            }
+
+            .material-modal-row-1 {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+        }
+
+        /* =========================================================================
+           Material Master Expandable Variants — Gliding Accordion
+           ========================================================================= */
+        .category-card[data-category="Material"] .settings-list {
+            max-height: 480px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(6, 182, 212, 0.45) transparent;
+        }
+
+        .category-card[data-category="Material"] .settings-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .category-card[data-category="Material"] .settings-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .category-card[data-category="Material"] .settings-list::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.4);
+            border-radius: 4px;
+        }
+        .category-card[data-category="Material"] .settings-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.75);
+        }
+
+        .material-master-accordion {
+            min-width: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            transition: margin-bottom 360ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .material-master-accordion.is-open {
+            margin-bottom: 4px;
+        }
+
+        .material-accordion-header {
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s ease, border-radius 0.2s ease, border-color 0.2s ease;
+        }
+
+        .material-master-accordion.is-open .material-accordion-header {
+            border-bottom-left-radius: 0 !important;
+            border-bottom-right-radius: 0 !important;
+            border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+            background: rgba(255, 255, 255, 0.04) !important;
+        }
+
+        body.light-mode .material-master-accordion.is-open .material-accordion-header {
+            background: #f1f5f9 !important;
+            border-bottom-color: #e2e8f0 !important;
+        }
+
+        .material-accordion-trigger {
+            background: transparent;
+            border: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+            text-align: left;
+            outline: none;
+            color: inherit;
+            font: inherit;
+            gap: 6px;
+        }
+
+        .material-accordion-trigger.is-static {
+            cursor: default;
+        }
+
+        .material-accordion-trigger:focus-visible {
+            outline: 2px solid #06b6d4;
+            outline-offset: 2px;
+            border-radius: 4px;
+        }
+
+        /* Chevron */
+        .material-master-accordion__chevron {
+            font-size: 0.65rem;
+            color: #94a3b8;
+            transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+            transform: rotate(0deg);
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .material-master-accordion.is-open .material-master-accordion__chevron {
+            transform: rotate(90deg);
+            color: #06b6d4;
+        }
+
+        /* Expandable content wrapper */
+        .material-master-accordion__body {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transition: grid-template-rows 360ms cubic-bezier(0.4, 0, 0.2, 1),
+                        opacity 240ms ease;
+            pointer-events: none;
+        }
+
+        /* Expanded state */
+        .material-master-accordion.is-open .material-master-accordion__body {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            pointer-events: auto;
+            transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 260ms ease;
+        }
+
+        /* Inner wrapper is necessary for 0fr collapse */
+        .material-master-accordion__inner {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Content gliding */
+        .material-master-accordion__content {
+            transform: translate3d(0, -8px, 0);
+            opacity: 0;
+            transition: transform 360ms cubic-bezier(0.4, 0, 0.2, 1),
+                        opacity 240ms ease;
+        }
+
+        .material-master-accordion.is-open .material-master-accordion__content {
+            transform: translate3d(0, 0, 0);
+            opacity: 1;
+            transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 280ms ease;
+        }
+
+        /* Variant Sublist */
+        .material-variant-sublist {
+            background: rgba(10, 15, 29, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-top: none;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+            padding: 2px 0;
+            margin-top: -1px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+        }
+
+        body.light-mode .material-variant-sublist {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.03);
+        }
+
+        .material-variant-subrow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 32px;
+            padding: 3px 8px 3px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.035);
+            gap: 8px;
+            transition: background 0.15s ease;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .material-variant-subrow {
+            border-bottom-color: #edf2f7;
+        }
+
+        .material-variant-subrow:last-child {
+            border-bottom: none;
+        }
+
+        .material-variant-subrow:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        body.light-mode .material-variant-subrow:hover {
+            background: rgba(0, 0, 0, 0.02);
+        }
+
+        .material-variant-subrow-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .material-variant-subhandle {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 0.62rem;
+            color: #475569;
+            flex-shrink: 0;
+            cursor: default;
+            user-select: none;
+            opacity: 0.6;
+        }
+
+        .material-variant-subname {
+            flex: 1;
+            min-width: 0;
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: #cbd5e1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        body.light-mode .material-variant-subname {
+            color: #334155;
+        }
+
+        .variant-subdelete {
+            width: 22px !important;
+            height: 22px !important;
+            font-size: 0.62rem !important;
+            border-radius: 4px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+            background: #dc2626 !important;
+            color: white !important;
+            border: none !important;
+            cursor: pointer !important;
+            transition: opacity 0.15s ease, transform 0.15s ease !important;
+        }
+
+        .variant-subdelete:hover {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            .material-master-accordion,
+            .material-master-accordion__body,
+            .material-master-accordion__content,
+            .material-master-accordion__chevron {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
+        }
+
+    </style>
+{% if is_htmx_request %}
+</template>
+{% else %}
+</head>
+<body>
+    {% include 'management/base.html' %}
+{% endif %}
+
+    <div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}">
+    <div class="page-container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-cogs"></i>
+                {% translate "Master Settings" %}
+            </h1>
+            <p class="page-subtitle">{% translate "Configure master data including channels, countries, and case categories" %}</p>
+        </div>
+
+        <div class="content-grid">
+            <!-- Add Setting Form -->
+            <div class="form-section">
+                <h2 class="section-title">
+                    <i class="fas fa-plus-circle"></i>
+                    {% translate "Add New Setting" %}
+                </h2>
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Category" %}</label>
+                        {{ form.category }}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Name" %}</label>
+                        {{ form.name }}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        {% translate "Add Setting" %}
+                    </button>
+                </form>
+            </div>
+
+            <!-- Settings List -->
+            <div class="settings-section">
+                <h2 class="section-title">
+                    <i class="fas fa-list"></i>
+                    {% translate "Current Settings" %}
+                </h2>
+
+                <div class="category-grid">
+                    {% for category, settings in master_settings.items %}
+                        <div class="category-card" data-category="{{ category }}">
+                            <div class="category-header">
+                                <div class="category-title">
+                                    {% if category == "Channel" %}
+                                        <div class="category-icon icon-channel">
+                                            <i class="fas fa-broadcast-tower"></i>
+                                        </div>
+                                    {% elif category == "Country" %}
+                                        <div class="category-icon icon-country">
+                                            <i class="fas fa-globe"></i>
+                                        </div>
+                                    {% elif category == "Reported By" %}
+                                        <div class="category-icon icon-person">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                    {% elif "Complaint Type" in category %}
+                                        <div class="category-icon icon-case">
+                                            <i class="fas fa-folder"></i>
+                                        </div>
+                                    {% elif category == "Series" %}
+                                        <div class="category-icon icon-series">
+                                            <i class="fas fa-layer-group"></i>
+                                        </div>
+                                    {% elif category == "Material" %}
+                                        <div class="category-icon icon-material">
+                                            <i class="fas fa-cube"></i>
+                                        </div>
+                                    {% else %}
+                                        <div class="category-icon" style="background: var(--secondary-color);">
+                                            <i class="fas fa-cog"></i>
+                                        </div>
+                                    {% endif %}
+                                    <span class="category-title-text">{{ category }}</span>
+                                </div>
+                                <span class="category-count">{{ settings|length }}</span>
+                            </div>
+
+                            <div class="settings-list">
+                                {% for setting in settings %}
+                                    {% if category == "Material" %}
+                                        <div class="material-master-accordion" id="material-accordion-{{ setting.id }}" data-material-id="{{ setting.id }}">
+                                            <div class="setting-item material-accordion-header" data-setting-id="{{ setting.id }}"
+                                                 {% if setting.variants.all %}onclick="toggleMaterialAccordion('{{ setting.id }}')"{% endif %}>
+                                                <button type="button"
+                                                        class="material-accordion-trigger{% if not setting.variants.all %} is-static{% endif %}"
+                                                        id="material-trigger-{{ setting.id }}"
+                                                        aria-expanded="false"
+                                                        aria-controls="material-body-{{ setting.id }}"
+                                                        {% if setting.variants.all %}
+                                                        onclick="event.stopPropagation(); toggleMaterialAccordion('{{ setting.id }}')"
+                                                        {% else %}
+                                                        disabled
+                                                        {% endif %}>
+                                                    <span class="setting-name">{{ setting.name }}</span>
+                                                    {% if setting.variants.all %}
+                                                        <i class="fas fa-chevron-right material-master-accordion__chevron" aria-hidden="true"></i>
+                                                    {% endif %}
+                                                </button>
+                                                <div class="setting-actions" onclick="event.stopPropagation();">
+                                                    <button type="button" class="action-btn edit"
+                                                            onclick="event.stopPropagation(); openMaterialEditModal('{{ setting.id }}', '{{ setting.name|escapejs }}')"
+                                                            title="Edit {{ setting.name }}">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <script type="application/json" id="material-variants-data-{{ setting.id }}">
+                                                        [
+                                                            {% for v in setting.variants.all %}
+                                                                {"id": {{ v.id }}, "name": "{{ v.name|escapejs }}", "order": {{ v.display_order }}}{% if not forloop.last %},{% endif %}
+                                                            {% endfor %}
+                                                        ]
+                                                    </script>
+                                                    <form method="post" action="{% url 'delete_master_setting' setting.id %}" style="display:inline;" onclick="event.stopPropagation();" {% activity_attrs 'master.delete' %}>
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="action-btn delete"
+                                                                title="Delete {{ setting.name }}"
+                                                                onclick="return confirm(window.FabroI18n.interpolate(window.FabroI18n.gettext('Are you sure you want to delete %(name)s?'), {name: this.closest('.material-master-accordion').querySelector('.setting-name').textContent.trim()}));">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                            {% if setting.variants.all %}
+                                            <div class="material-master-accordion__body" id="material-body-{{ setting.id }}" role="region" aria-labelledby="material-trigger-{{ setting.id }}">
+                                                <div class="material-master-accordion__inner">
+                                                    <div class="material-master-accordion__content">
+                                                        <div class="material-variant-sublist" id="material-sublist-{{ setting.id }}">
+                                                            {% for v in setting.variants.all %}
+                                                                <div class="material-variant-subrow" data-variant-id="{{ v.id }}">
+                                                                    <div class="material-variant-subrow-left">
+                                                                        <span class="material-variant-subhandle" title="Drag handle">
+                                                                            <i class="fas fa-ellipsis-v"></i><i class="fas fa-ellipsis-v"></i>
+                                                                        </span>
+                                                                        <span class="material-variant-subname">{{ v.name }}</span>
+                                                                    </div>
+                                                                    <button type="button" class="variant-subdelete"
+                                                                            onclick="event.stopPropagation(); deleteVariantFromAccordion('{{ setting.id }}', {{ v.id }}, '{{ v.name|escapejs }}')"
+                                                                            title="Delete variant {{ v.name }}">
+                                                                        <i class="fas fa-trash"></i>
+                                                                    </button>
+                                                                </div>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    {% else %}
+                                        <div class="setting-item" data-setting-id="{{ setting.id }}">
+                                            <span class="setting-name">{{ setting.name }}</span>
+                                            <div class="setting-actions">
+                                                <button type="button" class="action-btn edit"
+                                                        onclick="openEditModal('{{ setting.id }}', '{{ setting.category|escapejs }}', '{{ setting.name|escapejs }}')"
+                                                        title="Edit {{ setting.name }}">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <form method="post" action="{% url 'delete_master_setting' setting.id %}" style="display:inline;" {% activity_attrs 'master.delete' %}>
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="action-btn delete"
+                                                            title="Delete {{ setting.name }}"
+                                                            onclick="return confirm(window.FabroI18n.interpolate(window.FabroI18n.gettext('Are you sure you want to delete %(name)s?'), {name: '{{ setting.name|escapejs }}'}));">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                {% empty %}
+                                    <div class="empty-state">
+                                        {% translate "No settings for this category" %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">{% translate "Edit Master Setting" %}</h2>
+                <button class="close-btn" onclick="closeEditModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form method="POST" action="" id="editForm">
+                {% csrf_token %}
+                <input type="hidden" name="edit_setting" value="1">
+
+                <div class="form-group">
+                    <label class="form-label">{% translate "Category" %}</label>
+                    <select name="category" id="editCategory" class="form-select" required>
+                        {% for choice in form.category.field.choices %}
+                            <option value="{{ choice.0 }}">{{ choice.1 }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{% translate "Name" %}</label>
+                    <input type="text" name="name" id="editName" class="form-input" required>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">
+                        <i class="fas fa-times"></i>
+                        {% translate "Cancel" %}
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        {% translate "Update Setting" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Material Variant Edit Modal (Compact UI + Animated Rows) -->
+    <div id="materialEditModal" class="material-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="materialModalTitle">
+        <div class="material-modal-container">
+            <!-- Header: Left Title | Right [X] [Save] icon-only buttons -->
+            <div class="material-modal-header">
+                <h2 id="materialModalTitle" class="material-modal-title">
+                    {% translate "Edit Master Setting" %}
+                </h2>
+                <div class="material-modal-header-actions">
+                    <button type="button" class="material-btn-cancel-icon" onclick="closeMaterialEditModal()" title="{% translate 'Discard changes' %}" aria-label="{% translate 'Close' %}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <button type="button" class="material-btn-save-icon" id="materialModalSaveBtn" onclick="submitMaterialEditForm()" title="{% translate 'Save changes' %}" aria-label="{% translate 'Save' %}" {% activity_attrs 'master.edit' %}>
+                        <i class="fas fa-save"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Body -->
+            <form id="materialEditForm" onsubmit="event.preventDefault(); submitMaterialEditForm();">
+                {% csrf_token %}
+                <input type="hidden" name="edit_setting" value="1">
+                <input type="hidden" name="setting_id" id="materialSettingId" value="">
+
+                <!-- Row 1: Category | Name (2 equal columns) -->
+                <div class="material-modal-row-1">
+                    <div class="material-form-group">
+                        <label class="material-form-label" for="materialCategoryDisplay">{% translate "Category" %}</label>
+                        <input type="text" id="materialCategoryDisplay" class="material-form-input" value="Material" readonly tabindex="-1">
+                        <input type="hidden" name="category" value="Material">
+                    </div>
+                    <div class="material-form-group">
+                        <label class="material-form-label" for="materialNameInput">{% translate "Name" %}</label>
+                        <input type="text" name="name" id="materialNameInput" class="material-form-input" required autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- Row 2: Material Variant Label & Input + Plus Button -->
+                <div class="material-modal-row-2">
+                    <div class="material-form-group">
+                        <label class="material-form-label" for="materialVariantNewInput">{% translate "Material Variant" %}</label>
+                        <div class="material-variant-input-wrap">
+                            <input type="text" id="materialVariantNewInput" class="material-variant-input" placeholder="{% translate 'Type variant name...' %}" autocomplete="off">
+                            <button type="button" class="material-btn-add-variant" id="materialVariantAddBtn" onclick="addMaterialVariant()" title="{% translate 'Add variant' %}" aria-label="{% translate 'Add variant' %}" {% activity_attrs 'master.edit' %}>
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <div id="materialVariantError" class="material-variant-error"></div>
+                    </div>
+                </div>
+
+                <!-- Row 3: 4-Row Scrollable Variant List -->
+                <div class="material-variant-list-wrap">
+                    <div class="material-variant-list" id="materialVariantList">
+                        <!-- Variant rows dynamically rendered here -->
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <script>
+    (() => {
+        const pageScope = window.fabroCreatePageScope();
+
+        // Edit Modal Functions
+        function openEditModal(settingId, category, name) {
+            document.getElementById('editCategory').value = category;
+            document.getElementById('editName').value = name;
+            document.getElementById('editForm').action = `/edit-master-setting/${settingId}/`;
+            document.getElementById('editModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // ==========================================================================
+        // Material Variant Management: State & Handlers
+        // ==========================================================================
+        let currentMaterialId = null;
+        let materialVariants = []; // { tempId, id, name, order }
+        let draggedVariantId = null;
+        let materialEditRevision = 0;
+        const pendingMaterialDeletes = new Set();
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function showVariantError(msg) {
+            const errEl = document.getElementById('materialVariantError');
+            if (errEl) {
+                errEl.textContent = msg;
+                errEl.style.display = msg ? 'block' : 'none';
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+
+        function openMaterialEditModal(settingId, name) {
+            currentMaterialId = settingId;
+            materialEditRevision++;
+            const openRevision = materialEditRevision;
+            document.getElementById('materialSettingId').value = settingId;
+            const displayedName = document.querySelector(`#material-accordion-${settingId} .setting-name`)?.textContent.trim();
+            const openedName = displayedName || name;
+            document.getElementById('materialNameInput').value = openedName;
+            document.getElementById('materialVariantNewInput').value = '';
+            showVariantError('');
+
+            // Load variants from embedded json script tag or fresh fetch
+            const embeddedScript = document.getElementById(`material-variants-data-${settingId}`);
+            let initialVariants = [];
+            if (embeddedScript) {
+                try {
+                    initialVariants = JSON.parse(embeddedScript.textContent || '[]');
+                } catch (e) {
+                    console.error('Error parsing embedded variants:', e);
+                }
+            }
+
+            materialVariants = initialVariants.map((v, idx) => ({
+                tempId: 'mv-' + (v.id || ('tmp-' + idx)),
+                id: v.id || null,
+                name: v.name,
+                order: typeof v.order === 'number' ? v.order : idx
+            })).sort((a, b) => a.order - b.order);
+
+            renderMaterialVariantList();
+
+            const modal = document.getElementById('materialEditModal');
+            modal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+
+            // Also trigger a background fetch to ensure fresh data in case of concurrent updates
+            pageScope.fetch(`/master-settings/materials/${settingId}/variants/`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success' && Array.isArray(data.variants)
+                        && currentMaterialId === settingId && materialEditRevision === openRevision) {
+                    const nameInput = document.getElementById('materialNameInput');
+                    if (data.name && nameInput?.value === openedName) nameInput.value = data.name;
+                    materialVariants = data.variants.map((v, idx) => ({
+                        tempId: 'mv-' + (v.id || ('tmp-' + idx)),
+                        id: v.id || null,
+                        name: v.name,
+                        order: typeof v.order === 'number' ? v.order : idx
+                    })).sort((a, b) => a.order - b.order);
+                    renderMaterialVariantList();
+                }
+            })
+            .catch(() => {});
+
+            setTimeout(() => {
+                const input = document.getElementById('materialVariantNewInput');
+                if (input) input.focus();
+            }, 50);
+        }
+
+        function closeMaterialEditModal() {
+            materialEditRevision++;
+            const modal = document.getElementById('materialEditModal');
+            if (modal) modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+            currentMaterialId = null;
+            materialVariants = [];
+            showVariantError('');
+        }
+
+        function createVariantRowElement(variant) {
+            const row = document.createElement('div');
+            row.className = 'material-variant-row';
+            row.dataset.tempId = variant.tempId;
+            row.setAttribute('draggable', 'true');
+
+            row.innerHTML = `
+                <div class="material-variant-drag-handle" title="Drag to reorder" aria-label="Drag to reorder">
+                    <i class="fas fa-grip-vertical"></i>
+                </div>
+                <span class="material-variant-name" title="${escapeHtml(variant.name)}">${escapeHtml(variant.name)}</span>
+                <button type="button" class="material-btn-delete-row" title="Delete variant" aria-label="Delete variant">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            `;
+
+            // Delete event
+            const delBtn = row.querySelector('.material-btn-delete-row');
+            delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteMaterialVariant(variant.tempId);
+            });
+
+            // Drag and drop events
+            row.addEventListener('dragstart', (e) => {
+                draggedVariantId = variant.tempId;
+                row.classList.add('is-dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', variant.tempId);
+            });
+
+            row.addEventListener('dragend', () => {
+                draggedVariantId = null;
+                row.classList.remove('is-dragging');
+                document.querySelectorAll('.material-variant-row').forEach(r => r.classList.remove('is-drag-over'));
+            });
+
+            row.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (draggedVariantId && draggedVariantId !== variant.tempId) {
+                    row.classList.add('is-drag-over');
+                }
+            });
+
+            row.addEventListener('dragleave', () => {
+                row.classList.remove('is-drag-over');
+            });
+
+            row.addEventListener('drop', (e) => {
+                e.preventDefault();
+                row.classList.remove('is-drag-over');
+                if (!draggedVariantId || draggedVariantId === variant.tempId) return;
+
+                const fromIndex = materialVariants.findIndex(v => v.tempId === draggedVariantId);
+                const toIndex = materialVariants.findIndex(v => v.tempId === variant.tempId);
+                if (fromIndex !== -1 && toIndex !== -1) {
+                    materialEditRevision++;
+                    const [moved] = materialVariants.splice(fromIndex, 1);
+                    materialVariants.splice(toIndex, 0, moved);
+                    materialVariants.forEach((v, idx) => v.order = idx);
+                    renderMaterialVariantList();
+                }
+            });
+
+            return row;
+        }
+
+        function renderMaterialVariantList() {
+            const list = document.getElementById('materialVariantList');
+            if (!list) return;
+            list.innerHTML = '';
+
+            if (materialVariants.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'material-variant-empty';
+                empty.textContent = window.FabroI18n ? window.FabroI18n.gettext('No variants added yet.') : 'No variants added yet.';
+                list.appendChild(empty);
+                return;
+            }
+
+            materialVariants.forEach(variant => {
+                const row = createVariantRowElement(variant);
+                list.appendChild(row);
+            });
+        }
+
+        // Animated addition: sweeps downward into place, FLIP on siblings
+        function addMaterialVariant() {
+            const input = document.getElementById('materialVariantNewInput');
+            if (!input) return;
+            const val = input.value.trim();
+            if (!val) {
+                showVariantError(window.FabroI18n ? window.FabroI18n.gettext('Please enter a variant name.') : 'Please enter a variant name.');
+                input.focus();
+                return;
+            }
+
+            // Case-insensitive duplicate check
+            const exists = materialVariants.some(v => v.name.toLowerCase() === val.toLowerCase());
+            if (exists) {
+                showVariantError(window.FabroI18n ? window.FabroI18n.gettext('This variant already exists.') : 'This variant already exists.');
+                input.focus();
+                return;
+            }
+
+            showVariantError('');
+            materialEditRevision++;
+
+            const list = document.getElementById('materialVariantList');
+            const emptyEl = list.querySelector('.material-variant-empty');
+            if (emptyEl) {
+                emptyEl.remove();
+            }
+
+            // FLIP: Step 1 - Measure first rects of existing rows
+            const firstRects = new Map();
+            Array.from(list.children).forEach(child => {
+                if (child.dataset.tempId) {
+                    firstRects.set(child.dataset.tempId, child.getBoundingClientRect());
+                }
+            });
+
+            // Step 2 - Create new variant and prepend to array
+            const newTempId = 'mv-tmp-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+            const newVariant = {
+                tempId: newTempId,
+                id: null,
+                name: val,
+                order: 0
+            };
+
+            materialVariants.unshift(newVariant);
+            materialVariants.forEach((v, idx) => v.order = idx);
+
+            // Step 3 - Create DOM row with .is-entering class
+            const newRow = createVariantRowElement(newVariant);
+            newRow.classList.add('is-entering');
+
+            // Listen for animation end to cleanly remove .is-entering
+            const onEnteringEnd = () => {
+                newRow.classList.remove('is-entering');
+                newRow.removeEventListener('animationend', onEnteringEnd);
+            };
+            newRow.addEventListener('animationend', onEnteringEnd);
+            setTimeout(onEnteringEnd, 360); // safe fallback
+
+            list.insertBefore(newRow, list.firstChild);
+
+            // FLIP: Step 4 - Animate siblings downwards smoothly
+            Array.from(list.children).forEach(child => {
+                const id = child.dataset.tempId;
+                if (!id || id === newTempId) return;
+                const first = firstRects.get(id);
+                if (first) {
+                    const last = child.getBoundingClientRect();
+                    const deltaY = first.top - last.top;
+                    if (deltaY !== 0) {
+                        child.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+                        child.style.transition = 'none';
+                        requestAnimationFrame(() => {
+                            child.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+                            child.style.transform = 'translate3d(0, 0, 0)';
+                            setTimeout(() => {
+                                child.style.transition = '';
+                                child.style.transform = '';
+                            }, 330);
+                        });
+                    }
+                }
+            });
+
+            // Ensure scrollbar is at the top so the new variant is in view
+            list.scrollTop = 0;
+
+            // Reset input and keep focus
+            input.value = '';
+            input.focus();
+        }
+
+        // Animated deletion: slides left out, FLIP on remaining siblings
+        function deleteMaterialVariant(tempId) {
+            const list = document.getElementById('materialVariantList');
+            const row = list ? list.querySelector(`[data-temp-id="${tempId}"]`) : null;
+            if (!row || row.classList.contains('is-exiting')) return;
+            materialEditRevision++;
+
+            row.classList.add('is-exiting');
+
+            let animationHandled = false;
+            const finishDeletion = () => {
+                if (animationHandled) return;
+                animationHandled = true;
+
+                // FLIP: Step 1 - Measure first positions of remaining rows before removal
+                const firstRects = new Map();
+                Array.from(list.children).forEach(child => {
+                    const id = child.dataset.tempId;
+                    if (id && id !== tempId) {
+                        firstRects.set(id, child.getBoundingClientRect());
+                    }
+                });
+
+                // Remove from state array
+                materialVariants = materialVariants.filter(v => v.tempId !== tempId);
+                materialVariants.forEach((v, idx) => v.order = idx);
+
+                // Remove row from DOM
+                if (row.parentNode) {
+                    row.parentNode.removeChild(row);
+                }
+
+                // If empty now, show empty message
+                if (materialVariants.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'material-variant-empty';
+                    empty.textContent = window.FabroI18n ? window.FabroI18n.gettext('No variants added yet.') : 'No variants added yet.';
+                    list.appendChild(empty);
+                    return;
+                }
+
+                // FLIP: Step 2 - Animate remaining rows upwards to fill the gap smoothly
+                Array.from(list.children).forEach(child => {
+                    const id = child.dataset.tempId;
+                    if (!id) return;
+                    const first = firstRects.get(id);
+                    if (first) {
+                        const last = child.getBoundingClientRect();
+                        const deltaY = first.top - last.top;
+                        if (deltaY !== 0) {
+                            child.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+                            child.style.transition = 'none';
+                            requestAnimationFrame(() => {
+                                child.style.transition = 'transform 260ms cubic-bezier(0.4, 0, 0.2, 1)';
+                                child.style.transform = 'translate3d(0, 0, 0)';
+                                setTimeout(() => {
+                                    child.style.transition = '';
+                                    child.style.transform = '';
+                                }, 280);
+                            });
+                        }
+                    }
+                });
+            };
+
+            row.addEventListener('animationend', finishDeletion, { once: true });
+            setTimeout(finishDeletion, 290); // safe fallback for reduced motion or missed event
+        }
+
+        // Persist Material Name + Variants atomically to backend
+        function submitMaterialEditForm() {
+            if (!currentMaterialId) return;
+
+            const nameInput = document.getElementById('materialNameInput');
+            const nameVal = nameInput ? nameInput.value.trim() : '';
+            if (!nameVal) {
+                if (nameInput) nameInput.focus();
+                return;
+            }
+
+            const saveBtn = document.getElementById('materialModalSaveBtn');
+            const originalIcon = saveBtn ? saveBtn.innerHTML : '';
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            }
+
+            const payloadData = new FormData();
+            payloadData.append('edit_setting', '1');
+            payloadData.append('category', 'Material');
+            payloadData.append('name', nameVal);
+            payloadData.append('variants_json', JSON.stringify(materialVariants.map((v, idx) => ({
+                id: v.id,
+                name: v.name,
+                order: idx
+            }))));
+
+            const csrfToken = getCookie('csrftoken') || (document.querySelector('input[name="csrfmiddlewaretoken"]') ? document.querySelector('input[name="csrfmiddlewaretoken"]').value : '');
+
+            pageScope.fetch(`/edit-master-setting/${currentMaterialId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfToken
+                },
+                body: payloadData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = originalIcon;
+                }
+
+                if (data.status === 'success') {
+                    // Update the mounted accordion directly; a stale modal refresh must not repaint its title.
+                    const accordion = document.getElementById(`material-accordion-${currentMaterialId}`);
+                    if (accordion) {
+                        const nameSpan = accordion.querySelector('.setting-name');
+                        if (nameSpan) nameSpan.textContent = data.name || nameVal;
+                        const editButton = accordion.querySelector('.action-btn.edit');
+                        const deleteButton = accordion.querySelector('.action-btn.delete');
+                        if (editButton) editButton.title = `Edit ${data.name || nameVal}`;
+                        if (deleteButton) deleteButton.title = `Delete ${data.name || nameVal}`;
+
+                        // Update embedded script tag with freshly saved variants
+                        const scriptTag = document.getElementById(`material-variants-data-${currentMaterialId}`);
+                        if (scriptTag && Array.isArray(data.variants)) {
+                            scriptTag.textContent = JSON.stringify(data.variants);
+                        }
+                        // Refresh the live accordion sublist and header
+                        renderAccordionSublist(currentMaterialId, data.variants);
+                    }
+
+                    if (typeof showToast === 'function') {
+                        showToast(window.FabroI18n ? window.FabroI18n.gettext('Material and variants saved successfully.') : 'Material and variants saved successfully.', 'success');
+                    }
+
+                    closeMaterialEditModal();
+                } else {
+                    const errorMsg = data.message || (window.FabroI18n ? window.FabroI18n.gettext('Failed to save material.') : 'Failed to save material.');
+                    showVariantError(errorMsg);
+                    if (typeof showToast === 'function') {
+                        showToast(errorMsg, 'error');
+                    }
+                }
+            })
+            .catch(err => {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = originalIcon;
+                }
+                console.error('Save error:', err);
+                const errorMsg = window.FabroI18n ? window.FabroI18n.gettext('Server error while saving.') : 'Server error while saving.';
+                showVariantError(errorMsg);
+                if (typeof showToast === 'function') {
+                    showToast(errorMsg, 'error');
+                }
+            });
+        }
+
+        // ==========================================================================
+        // Material Master Expandable Accordion Functions
+        // ==========================================================================
+        function toggleMaterialAccordion(materialId) {
+            const accordion = document.getElementById(`material-accordion-${materialId}`);
+            if (!accordion) return;
+
+            const trigger = document.getElementById(`material-trigger-${materialId}`);
+            const isOpen = accordion.classList.contains('is-open');
+
+            // Single-open accordion behavior: Close all other open material accordions smoothly
+            document.querySelectorAll('.material-master-accordion.is-open').forEach(openAcc => {
+                if (openAcc !== accordion) {
+                    openAcc.classList.remove('is-open');
+                    const openTrigger = openAcc.querySelector('.material-accordion-trigger');
+                    if (openTrigger) {
+                        openTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                }
+            });
+
+            if (isOpen) {
+                accordion.classList.remove('is-open');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            } else {
+                // Check if this material has variants
+                const scriptData = document.getElementById(`material-variants-data-${materialId}`);
+                let variants = [];
+                try {
+                    if (scriptData) variants = JSON.parse(scriptData.textContent || '[]');
+                } catch (e) {
+                    variants = [];
+                }
+
+                if (!variants || variants.length === 0) {
+                    return; // Do not open empty accordion
+                }
+
+                accordion.classList.add('is-open');
+                if (trigger) trigger.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        function renderAccordionSublist(materialId, variants) {
+            const accordion = document.getElementById(`material-accordion-${materialId}`);
+            if (!accordion) return;
+
+            const trigger = document.getElementById(`material-trigger-${materialId}`);
+            const header = accordion.querySelector('.material-accordion-header');
+
+            // If 0 variants:
+            if (!variants || variants.length === 0) {
+                accordion.classList.remove('is-open');
+                if (trigger) {
+                    trigger.setAttribute('aria-expanded', 'false');
+                    trigger.classList.add('is-static');
+                    trigger.disabled = true;
+                    const chevron = trigger.querySelector('.material-master-accordion__chevron');
+                    if (chevron) chevron.remove();
+                }
+                if (header) {
+                    header.removeAttribute('onclick');
+                }
+                const body = document.getElementById(`material-body-${materialId}`);
+                if (body) {
+                    body.remove();
+                }
+                return;
+            }
+
+            // Has variants:
+            if (header) {
+                header.setAttribute('onclick', `toggleMaterialAccordion('${materialId}')`);
+            }
+            if (trigger) {
+                trigger.classList.remove('is-static');
+                trigger.disabled = false;
+                let chevron = trigger.querySelector('.material-master-accordion__chevron');
+                if (!chevron) {
+                    chevron = document.createElement('i');
+                    chevron.className = 'fas fa-chevron-right material-master-accordion__chevron';
+                    chevron.setAttribute('aria-hidden', 'true');
+                    trigger.appendChild(chevron);
+                }
+            }
+
+            let body = document.getElementById(`material-body-${materialId}`);
+            let sublist = document.getElementById(`material-sublist-${materialId}`);
+
+            if (!body || !sublist) {
+                const newBody = document.createElement('div');
+                newBody.className = 'material-master-accordion__body';
+                newBody.id = `material-body-${materialId}`;
+                newBody.setAttribute('role', 'region');
+                newBody.setAttribute('aria-labelledby', `material-trigger-${materialId}`);
+                newBody.innerHTML = `
+                    <div class="material-master-accordion__inner">
+                        <div class="material-master-accordion__content">
+                            <div class="material-variant-sublist" id="material-sublist-${materialId}"></div>
+                        </div>
+                    </div>
+                `;
+                accordion.appendChild(newBody);
+                sublist = document.getElementById(`material-sublist-${materialId}`);
+            }
+
+            sublist.innerHTML = '';
+            variants.forEach(v => {
+                const row = document.createElement('div');
+                row.className = 'material-variant-subrow';
+                row.setAttribute('data-variant-id', v.id);
+                row.innerHTML = `
+                    <div class="material-variant-subrow-left">
+                        <span class="material-variant-subhandle" title="Drag handle">
+                            <i class="fas fa-ellipsis-v"></i><i class="fas fa-ellipsis-v"></i>
+                        </span>
+                        <span class="material-variant-subname">${escapeHtml(v.name)}</span>
+                    </div>
+                    <button type="button" class="variant-subdelete"
+                            title="Delete variant ${escapeHtml(v.name)}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                const delBtn = row.querySelector('.variant-subdelete');
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteVariantFromAccordion(materialId, v.id, v.name);
+                });
+                sublist.appendChild(row);
+            });
+        }
+
+        function deleteVariantFromAccordion(materialId, variantId, variantName) {
+            if (pendingMaterialDeletes.has(materialId)) return;
+            const confirmMsg = window.FabroI18n ?
+                window.FabroI18n.interpolate(window.FabroI18n.gettext('Are you sure you want to delete %(name)s?'), { name: variantName }) :
+                `Are you sure you want to delete ${variantName}?`;
+            if (!confirm(confirmMsg)) return;
+
+            const scriptTag = document.getElementById(`material-variants-data-${materialId}`);
+            const payloadData = new FormData();
+            payloadData.append('delete_variant_id', variantId);
+
+            const csrfToken = getCookie('csrftoken') || (document.querySelector('input[name="csrfmiddlewaretoken"]') ? document.querySelector('input[name="csrfmiddlewaretoken"]').value : '');
+            const accordion = document.getElementById(`material-accordion-${materialId}`);
+            pendingMaterialDeletes.add(materialId);
+            accordion?.querySelectorAll('.variant-subdelete').forEach(button => { button.disabled = true; });
+
+            pageScope.fetch(`/edit-master-setting/${materialId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfToken
+                },
+                body: payloadData
+            })
+            .then(res => {
+                if (!res.headers.get('content-type')?.includes('application/json')) {
+                    throw new Error('Unexpected response while deleting variant');
+                }
+                return res.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    if (scriptTag && Array.isArray(data.variants)) {
+                        scriptTag.textContent = JSON.stringify(data.variants);
+                    }
+                    const nameSpan = accordion?.querySelector('.setting-name');
+                    if (nameSpan && data.name) nameSpan.textContent = data.name;
+                    renderAccordionSublist(materialId, data.variants);
+                    if (typeof showToast === 'function') {
+                        showToast(window.FabroI18n ? window.FabroI18n.gettext('Variant deleted successfully.') : 'Variant deleted successfully.', 'success');
+                    }
+                } else {
+                    const errMsg = data.message || (window.FabroI18n ? window.FabroI18n.gettext('Failed to delete variant.') : 'Failed to delete variant.');
+                    if (typeof showToast === 'function') showToast(errMsg, 'error');
+                    else alert(errMsg);
+                }
+            })
+            .catch(err => {
+                if (pageScope.signal.aborted) return;
+                console.error('Delete variant error:', err);
+                const errMsg = window.FabroI18n ? window.FabroI18n.gettext('Network error while deleting variant.') : 'Network error while deleting variant.';
+                if (typeof showToast === 'function') showToast(errMsg, 'error');
+                else alert(errMsg);
+            })
+            .finally(() => {
+                pendingMaterialDeletes.delete(materialId);
+                accordion?.querySelectorAll('.variant-subdelete').forEach(button => { button.disabled = false; });
+            });
+        }
+
+        // Global key and click listeners
+        pageScope.listen(window, 'keydown', (e) => {
+            if (e.key === 'Escape') {
+                const matModal = document.getElementById('materialEditModal');
+                if (matModal && matModal.style.display === 'flex') {
+                    closeMaterialEditModal();
+                }
+                const editModal = document.getElementById('editModal');
+                if (editModal && editModal.style.display === 'block') {
+                    closeEditModal();
+                }
+            }
+        });
+
+        // Close modal when clicking backdrop
+        pageScope.listen(window, 'click', (event) => {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+            if (event.target.classList.contains('material-modal-backdrop')) {
+                closeMaterialEditModal();
+            }
+        });
+        pageScope.onCleanup(() => { document.body.style.overflow = ''; });
+
+        // Initialize
+        window.fabroOnPageLoad(function() {
+            const variantInput = document.getElementById('materialVariantNewInput');
+            if (variantInput) {
+                variantInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addMaterialVariant();
+                    }
+                });
+            }
+            // Add active nav state
+            const settingsLink = document.querySelector('a[href="{% url 'master_settings' %}"]');
+            if (settingsLink) {
+                settingsLink.classList.add('active');
+            }
+
+            // Auto-focus name input when category is selected
+            const categorySelect = document.querySelector('select[name="category"]');
+            const nameInput = document.querySelector('input[name="name"]');
+
+            if (categorySelect && nameInput) {
+                categorySelect.addEventListener('change', function() {
+                    if (this.value) {
+                        setTimeout(() => nameInput.focus(), 100);
+                    }
+                });
+            }
+        });
+
+        // Show success message if setting was added
+        {% if request.method == "POST" and not form.errors %}
+            showToast(window.FabroI18n.gettext('Setting updated successfully.'), 'success');
+        {% endif %}
+
+        if (typeof openEditModal === 'function') window.openEditModal = openEditModal;
+        if (typeof closeEditModal === 'function') window.closeEditModal = closeEditModal;
+        if (typeof openMaterialEditModal === 'function') window.openMaterialEditModal = openMaterialEditModal;
+        if (typeof closeMaterialEditModal === 'function') window.closeMaterialEditModal = closeMaterialEditModal;
+        if (typeof addMaterialVariant === 'function') window.addMaterialVariant = addMaterialVariant;
+        if (typeof deleteMaterialVariant === 'function') window.deleteMaterialVariant = deleteMaterialVariant;
+        if (typeof submitMaterialEditForm === 'function') window.submitMaterialEditForm = submitMaterialEditForm;
+        if (typeof toggleMaterialAccordion === 'function') window.toggleMaterialAccordion = toggleMaterialAccordion;
+        if (typeof renderAccordionSublist === 'function') window.renderAccordionSublist = renderAccordionSublist;
+        if (typeof deleteVariantFromAccordion === 'function') window.deleteVariantFromAccordion = deleteVariantFromAccordion;
+        pageScope.onCleanup(() => {
+            const handlers = {
+                openEditModal, closeEditModal, openMaterialEditModal, closeMaterialEditModal,
+                addMaterialVariant, deleteMaterialVariant, submitMaterialEditForm,
+                toggleMaterialAccordion, renderAccordionSublist, deleteVariantFromAccordion,
+            };
+            Object.entries(handlers).forEach(([name, handler]) => {
+                if (window[name] === handler) delete window[name];
+            });
+        });
+    })();
+    </script>
+    </div>
+{% if not is_htmx_request %}
+</body>
+</html>
+{% endif %}

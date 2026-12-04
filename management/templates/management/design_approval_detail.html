@@ -1,0 +1,154 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}<template data-fabro-page-head>{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr"><head>{% endif %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% translate "Design Review" %} — {{ design_filename }} — Fabro</title>
+{% include 'management/includes/favicons.html' %}
+<link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+<link href="{% static 'css/workflow.css' %}" rel="stylesheet" data-fabro-page-asset>
+<link href="{% static 'management/css/design_approval_preview.css' %}?v=20261021-gallery-viewer" rel="stylesheet" data-fabro-page-asset>
+<link href="{% static 'management/css/design_pdf_viewer.css' %}?v=20261031" rel="stylesheet" data-fabro-page-asset>
+<link href="{% static 'management/css/design_review_voice.css' %}?v=20261031" rel="stylesheet" data-fabro-page-asset>
+<link href="{% static 'management/css/design_review.css' %}?v=20261130-bug014" rel="stylesheet" data-fabro-page-asset>
+{% if is_htmx_request %}</template>{% else %}</head><body>{% include 'management/base.html' %}{% endif %}
+<div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}">
+<main class="design-review-page" data-initial-stage="{{ initial_review_stage }}">
+    <div class="design-review-container">
+        <nav class="review-breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
+            <a href="{{ design_queue_url }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> {% translate "Approvals Queue" %}</a>
+            <span aria-hidden="true">›</span><span aria-current="page">{% translate "Design Review" %}</span>
+        </nav>
+        <header class="design-identity" aria-label="{% translate 'Pattern identification' %}">
+            <div class="review-vehicle"><small>{% translate "Vehicle Name" %}</small><strong>{{ design_vehicle_name|default:"—" }}</strong></div>
+            <div class="review-pattern"><small>{% translate "Pattern Number" %}</small><strong>{{ design_vehicle.serial_number|default:"—" }}</strong></div>
+            {% if design_image.image %}<a class="review-button review-download" {% file_activity_attrs design_image 'download' %} href="{% url 'pattern_design_image_download' design_image.pk %}?download=1"><i class="fas fa-download" aria-hidden="true"></i> {% translate "Download File" %}</a>{% endif %}
+        </header>
+        <div class="design-review-grid">
+            <section class="review-preview-panel review-surface" aria-label="{% translate 'Design preview' %}">
+                <div class="review-panel-heading"><h1>{% translate "Design preview" %}</h1><span class="review-status {{ review_overall_status }}">{{ review_overall_label }}</span></div>
+                <div class="design-review-media-wrap" data-review-media>
+                    {% if design_image.image and design_file_type == 'image' %}
+                    <p class="review-media-message" data-review-loading role="status">{% translate "Loading design…" %}</p>
+                    <button class="design-preview-open" type="button" data-design-preview="{{ design_image.pk }}" aria-label="{% translate 'Enlarge design image' %}">
+                        <img data-review-image src="{% url 'pattern_design_image_download' design_image.pk %}" alt="{{ design_filename }}">
+                    </button>
+                    <p class="review-media-message" data-review-error role="alert" hidden>{% translate "Design unavailable. The file may be missing or your access may have changed." %} <button type="button" class="review-button" data-review-retry>{% translate "Retry preview" %}</button></p>
+                    {% elif design_image.image and design_file_type == 'pdf' %}
+                    <p class="review-media-message" data-review-loading role="status">{% translate "Loading PDF…" %}</p>
+                    <button class="review-pdf-open" type="button" data-review-pdf aria-label="{% translate 'Open full-screen PDF viewer' %}"><canvas data-review-pdf-canvas role="img" aria-label="{% translate 'PDF first page' %}" hidden></canvas></button>
+                    <p class="review-media-message" data-review-error role="alert" hidden>{% translate "PDF unavailable. The file may be missing or your access may have changed." %} <button type="button" class="review-button" data-review-retry>{% translate "Retry preview" %}</button></p>
+                    {% else %}
+                    <p class="review-media-message"><i class="fas fa-file-alt" aria-hidden="true"></i> {% translate "Preview unavailable for this file type. Download the original file to inspect it." %}</p>
+                    {% endif %}
+                </div>
+                {% if design_file_type == 'image' %}<div class="review-preview-toolbar"><span>{% translate "Click the image to zoom and inspect" %}</span><button class="review-button" type="button" data-design-comparison="{{ design_image.pk }}">{% translate "Compare files" %}</button><button class="review-button" type="button" data-design-preview="{{ design_image.pk }}" aria-label="{% translate 'Full-screen image preview' %}"><i class="fas fa-expand" aria-hidden="true"></i></button></div>{% elif design_file_type == 'pdf' %}<div class="review-preview-toolbar"><span>{% translate "First page · open viewer for all pages and zoom controls" %}</span><button class="review-button" type="button" data-design-comparison="{{ design_image.pk }}">{% translate "Compare files" %}</button><button class="review-button" type="button" data-review-pdf aria-label="{% translate 'Full-screen PDF preview' %}"><i class="fas fa-expand" aria-hidden="true"></i></button></div>{% endif %}
+                {% if preview_images|length > 1 %}
+                <div class="design-preview-gallery" aria-label="{% translate 'Design images' %}">{% for image in preview_images %}<button type="button" data-design-preview="{{ image.id }}" aria-label="{% translate 'Enlarge' %} {{ image.title }}"><img src="{{ image.thumbnail }}" alt="{{ image.title }}" loading="lazy"></button>{% endfor %}</div>
+                {% endif %}
+                <div class="review-file-metadata"><h2>{{ design_filename }}</h2><dl>
+                    <div><dt>{% translate "File type" %}</dt><dd>{{ design_file_ext }}{% if design_image.file_size %} · {{ design_image.file_size|filesizeformat }}{% endif %}</dd></div>
+                    <div><dt>{% translate "Submitted by" %}</dt><dd>{{ design_image.uploaded_by.username|default:"—" }}</dd></div>
+                    <div><dt>{% translate "Submission Date" %}</dt><dd>{{ design_image.uploaded_at|date:"M d, Y H:i" }}</dd></div>
+                    <div><dt>{% translate "Revision Cycle" %}</dt><dd>{% if latest_approval %}#{{ latest_approval.cycle }}{% else %}—{% endif %}</dd></div>
+                </dl></div>
+            </section>
+            <aside class="review-workspace" aria-label="{% translate 'Review workspace' %}">
+                {% include 'management/includes/design_review_matrix.html' %}
+                {% if can_resubmit %}
+                <section class="review-resubmit review-surface" {% file_activity_attrs design_image 'resubmit' %}><h2>{% translate "Revise & Resubmit Design" %}</h2><p>{% translate "Review the feedback and submit an updated design revision for the required reviewers." %}</p>
+                    <form method="POST" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="resubmit"><label for="reviewReplacement">{% translate "Upload Revised File (Optional replacement)" %}</label><input id="reviewReplacement" type="file" name="image"><button type="submit" class="review-button">{% translate "Resubmit for Review" %}</button></form>
+                </section>
+                {% endif %}
+                <div data-access-history data-activity-all="design.history design_approval.history">
+                {% if history_entries|default:history_cycles %}
+                <details class="review-history review-surface" {% if history_cycles|length > 1 %}open{% endif %}><summary>{% translate "Revision History" %}<span>{{ history_cycles|length }}</span></summary>
+                    {% for entry in history_entries %}{% with cycle_item=entry.record %}<article class="review-history-cycle"><header><strong>{% translate "Revision" %} #{{ cycle_item.cycle }}</strong><time>{{ cycle_item.submitted_at|date:"M d, Y H:i" }}</time></header>
+                        <div class="review-history-statuses">
+                            <span>CAD <b class="review-status {{ cycle_item.cad_status }}">{{ cycle_item.get_cad_status_display }}</b></span>
+                            {% if cycle_item.ptm_status != 'not_required' %}
+                            <span>PTM <b class="review-status {{ cycle_item.ptm_status }}">{{ cycle_item.get_ptm_status_display }}</b></span>
+                            {% endif %}
+                            {% if cycle_item.ed_status != 'not_required' %}
+                            <span>ED <b class="review-status {{ cycle_item.ed_status }}">{{ cycle_item.get_ed_status_display }}</b></span>
+                            {% endif %}
+                            {% if cycle_item.md_status != 'not_required' %}
+                            <span>MD <b class="review-status {{ cycle_item.md_status }}">{{ cycle_item.get_md_status_display }}</b></span>
+                            {% endif %}
+                            {% for leg in entry.legacy_stages %}
+                            <span class="legacy-preserved-stage">{{ leg.role }} ({% translate "Legacy" %}) <b class="review-status {{ leg.status }}">{{ leg.label }}</b></span>
+                            {% endfor %}
+                        </div>
+                        {% if entry.transition %}<p class="legacy-transition-note"><small>{% translate "Transitioned from CAD/ED/MD to CAD/PTM" %} · {{ entry.transition.transitioned_at|date:"M d, Y H:i" }}{% if entry.transition.reopened_from_legacy_rejection %} · {% translate "Reopened from legacy ED/MD rejection" %}{% endif %}</small></p>{% endif %}
+                        {% if cycle_item.cad_comment %}<p><strong>CAD</strong> · {{ cycle_item.cad_comment|linebreaksbr }}</p>{% endif %}
+                        {% if cycle_item.ptm_comment and cycle_item.ptm_status != 'not_required' %}<p><strong>PTM</strong> · {{ cycle_item.ptm_comment|linebreaksbr }}</p>{% endif %}
+                        {% if cycle_item.ed_comment and cycle_item.ed_status != 'not_required' %}<p><strong>ED</strong> · {{ cycle_item.ed_comment|linebreaksbr }}</p>{% endif %}
+                        {% if cycle_item.md_comment and cycle_item.md_status != 'not_required' %}<p><strong>MD</strong> · {{ cycle_item.md_comment|linebreaksbr }}</p>{% endif %}
+                        {% for leg in entry.legacy_stages %}{% if leg.comment %}<p><strong>{{ leg.role }} ({% translate "Legacy" %})</strong>{% if leg.reviewer %} · {{ leg.reviewer }}{% endif %}{% if leg.decided_at %} · {{ leg.decided_at|date:"M d, Y H:i" }}{% endif %} — {{ leg.comment|linebreaksbr }}</p>{% endif %}{% endfor %}
+                        {% if entry.resets %}
+                        <div class="review-history-resets">
+                            {% for audit in entry.resets %}
+                            <div class="review-history-reset-entry" data-reset-audit-id="{{ audit.pk }}">
+                                <p class="review-history-reset-head">
+                                    <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                                    <strong>{{ audit.stage }}</strong> ·
+                                    <span class="review-status reset">{% translate "Decision Reset" %}</span>
+                                    <span>{% translate "Previously" %} {{ audit.previous_status_label }}</span>
+                                    {% if audit.previous_reviewer_name %} · {{ audit.previous_reviewer_name }}{% endif %}
+                                    {% if audit.previous_decided_at %} · <time>{{ audit.previous_decided_at|date:"M d, Y H:i" }}</time>{% endif %}
+                                </p>
+                                <p class="review-history-reset-meta">
+                                    {% translate "Reset by" %} <strong>{{ audit.reset_by_username|default:"Administrator" }}</strong>
+                                    · <time>{{ audit.reset_at|date:"M d, Y H:i" }}</time>
+                                    {% if audit.reason %} — <span class="review-history-reset-reason">{{ audit.reason }}</span>{% endif %}
+                                </p>
+                                {% if audit.previous_comment %}<p class="review-history-reset-prev-comment">{% translate "Previous remark:" %} {{ audit.previous_comment|linebreaksbr }}</p>{% endif %}
+                                <div class="review-voice-history" data-review-voice-history data-approval-cycle="{{ cycle_item.cycle }}" data-review-reset-id="{{ audit.pk }}"></div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        <div class="review-voice-history" data-review-voice-history data-approval-cycle="{{ cycle_item.cycle }}"></div>
+                    </article>{% endwith %}{% endfor %}
+                </details>
+                {% endif %}
+                </div>
+            </aside>
+        </div>
+    </div>
+{% if can_admin_reset_design %}
+<dialog class="reset-decision-dialog" data-reset-confirm-dialog aria-labelledby="resetConfirmTitle">
+    <form method="POST" class="reset-decision-form" data-reset-confirm-form>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reset_stage">
+        <input type="hidden" name="stage" value="" data-reset-input-stage>
+        <input type="hidden" name="expected_cycle" value="" data-reset-input-cycle>
+        <input type="hidden" name="expected_stage_status" value="" data-reset-input-status>
+        <input type="hidden" name="expected_decided_at" value="" data-reset-input-decided-at>
+        <h3 id="resetConfirmTitle" data-reset-dialog-title>{% translate "Reset approval decision?" %}</h3>
+        <p class="reset-dialog-desc" data-reset-dialog-body>{% translate "This stage will return to Pending while all other stage decisions and history remain unchanged." %}</p>
+        <div class="reset-reason-field">
+            <label for="resetReasonInput">{% translate "Reset Reason" %} <span>({% translate "Optional" %})</span></label>
+            <textarea id="resetReasonInput" name="reason" rows="2" maxlength="1000" placeholder="{% translate 'Optional note recorded in immutable reset audit log...' %}"></textarea>
+        </div>
+        <div class="reset-dialog-actions">
+            <button type="button" class="review-button reset-cancel-btn" data-reset-cancel>{% translate "Cancel" %}</button>
+            <button type="submit" class="review-button reset-confirm-btn" data-reset-submit>{% translate "Reset to Pending" %}</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+</main>
+{{ preview_images|json_script:"design-preview-images" }}
+{{ review_voice_notes|json_script:"design-review-voice-notes" }}
+{% include 'management/includes/design_image_viewer.html' %}
+{% include 'management/includes/design_pdf_viewer.html' %}
+{{ design_image.pk|json_script:"review-design-id" }}
+<script src="{% static 'management/js/design_approval_preview.js' %}?v=20261021-gallery-viewer" data-fabro-page-asset></script>
+<script src="{% static 'management/js/design_pdf_viewer.js' %}?v=20261103-comparison" data-fabro-page-asset></script>
+<script src="{% static 'management/js/design_review_voice.js' %}?v=20261130-bug014" data-fabro-page-asset></script>
+{% include 'management/includes/design_comparison_assets.html' %}
+</div>
+{% if not is_htmx_request %}</body></html>{% endif %}

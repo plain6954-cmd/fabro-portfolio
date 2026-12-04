@@ -1,0 +1,128 @@
+/* One viewport. Only the approval column (and a PDF inspection stage) scroll vertically. */
+#designComparisonViewer {
+ --comparison-bg: #0b0b0f; --comparison-surface: #19151b; --comparison-border: #ff5a6e29; --comparison-accent: var(--fabro-red, #ff343e);
+ --comparison-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(280px, 0.58fr);
+ position: fixed; inset: 0; margin: 0; padding: 0; border: 0; border-radius: 0; max-width: none; max-height: none;
+ width: 100%; height: 100dvh; height: var(--comparison-height, 100dvh); z-index: 2147483647; overflow: hidden; color-scheme: dark;
+ color: #f3e7eb; background: radial-gradient(ellipse at 70% -30%, #7c1c3030, transparent 65%), var(--comparison-bg);
+ font-family: inherit; font-size: 12px; grid-template-rows: auto auto minmax(0, 1fr) auto;
+ padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#designComparisonViewer[open] { display: grid; }
+#designComparisonViewer:not([open]), #designComparisonViewer [hidden] { display: none !important; }
+#designComparisonViewer::backdrop { background: #0b0b0f; }
+#designComparisonViewer *, #designComparisonViewer *::before, #designComparisonViewer *::after { box-sizing: border-box; }
+#designComparisonViewer button, #designComparisonViewer a[download], #designComparisonViewer select {
+ appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px;
+ padding: 6px 10px; margin: 0; border: 1px solid var(--comparison-border); border-radius: 7px; background: #ffffff05;
+ color: #eadbe2; font: inherit; font-size: 11px; line-height: 1.35; text-decoration: none; cursor: pointer;
+}
+#designComparisonViewer button:not(:disabled):hover, #designComparisonViewer a[download]:hover { background: #ff343e16; border-color: #ff5a6e70; }
+#designComparisonViewer button:disabled { opacity: 0.4; cursor: default; }
+#designComparisonViewer :is(button, a, [tabindex]):focus-visible { outline: 2px solid #ff7884; outline-offset: 2px; }
+#designComparisonViewer .comparison-toolbar { grid-row: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 20px; border-bottom: 1px solid var(--comparison-border); background: #19151bef; min-height: 0; }
+#designComparisonViewer .comparison-brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
+#designComparisonViewer .comparison-brand > img { width: 76px; max-height: 32px; object-fit: contain; }
+#designComparisonViewer h1 { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.03em; color: #f3e7eb; }
+#designComparisonViewer .comparison-brand p { color: #afa0a9; font-size: 10px; margin: 5px 0 0; }
+#designComparisonViewer .comparison-brand > div { min-width:0; }
+#designComparisonViewer .comparison-brand p.comparison-identity { display:block; color:#f3e7eb; font-size:13px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
+#designComparisonViewer .comparison-outcome-stamp { order:2; display:flex; align-items:center; justify-content:center; flex:0 0 64px; width:64px; height:64px; position:relative; border:3px double currentColor; border-radius:50%; transform:rotate(-12deg); font-size:10px; font-weight:800; letter-spacing:.02em; color:#65db91; }
+#designComparisonViewer .comparison-outcome-stamp::after { content:""; position:absolute; inset:4px; border:1px dashed currentColor; border-radius:50%; opacity:.65; }
+#designComparisonViewer .comparison-outcome-stamp[data-outcome="rejected"] { color:#ff7a87; }
+#designComparisonViewer .comparison-toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+#designComparisonViewer .comparison-notice { position: absolute; z-index: 3; top: 70px; left: 20px; right: 20px; margin: 0; padding: 10px 14px; border: 1px solid #e14d62; border-radius: 8px; background: #321821f5; color: #ffc6cf; font-size: 12px; }
+#designComparisonViewer .comparison-carousels { grid-row: 2; display: grid; grid-template-columns: var(--comparison-columns); gap: 12px; padding: 12px 16px 10px; min-height: 0; overflow: hidden; }
+#designComparisonViewer .comparison-carousel { min-width: 0; overflow: hidden; }
+#designComparisonViewer .comparison-carousel > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+#designComparisonViewer .comparison-carousel strong { font-size: 11px; font-weight: 600; }
+#designComparisonViewer [data-carousel-count] { color: #9c8794; font-variant-numeric: tabular-nums; margin-left: 4px; }
+#designComparisonViewer .comparison-carousel header button { padding: 0 8px; min-height: 23px; }
+#designComparisonViewer .comparison-thumbnails { display: flex; align-items: center; gap: 7px; height: 52px; padding: 2px 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scroll-snap-type: x proximity; overscroll-behavior: contain; mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); }
+#designComparisonViewer .comparison-thumbnails button { flex: 0 0 64px; width: 64px; height: 46px; padding: 3px; background: #19151b; overflow: hidden; scroll-snap-align: center; }
+#designComparisonViewer .comparison-thumbnails button[aria-pressed='true'] { border: 2px solid #ff5665; background: #ff343e13; }
+#designComparisonViewer .comparison-thumbnails img { width: 100%; height: 100%; object-fit: contain; }
+#designComparisonViewer .comparison-thumbnails span { display: block; font-size: 10px; color: #c9b8c3; }
+#designComparisonViewer .comparison-approval-selector { padding: 4px 16px; min-width: 0; border-left: 1px solid var(--comparison-border); display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+#designComparisonViewer .comparison-eyebrow { color: #ff7884; font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; }
+#designComparisonViewer .comparison-approval-selector strong { font-size: 13px; font-weight: 600; }
+#designComparisonViewer .comparison-approval-selector > span:last-child { color: #afa0a9; font-size: 10px; }
+#designComparisonViewer .comparison-workspace { grid-row: 3; display: grid; grid-template-columns: var(--comparison-columns); gap: 12px; padding: 0 16px 12px; min-height: 0; overflow: hidden; }
+#designComparisonViewer .comparison-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--comparison-border); border-radius: 11px; overflow: hidden; background: #151116; }
+#designComparisonViewer .comparison-panel[data-active='true'] { border-color: #c8485960; }
+#designComparisonViewer .comparison-panel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; padding: 11px 12px; border-bottom: 1px solid var(--comparison-border); background: #26161dc7; }
+#designComparisonViewer .comparison-panel header > div:first-child { min-width: 0; flex: 1; }
+#designComparisonViewer [data-panel-title] { display: block; font-size: 12px; font-weight: 600; }
+#designComparisonViewer [data-panel-file] { display: block; max-width: 100%; margin-top: 5px; color: #afa0a9; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#designComparisonViewer .comparison-file-nav { display: flex; align-items: center; gap: 5px; }
+#designComparisonViewer .comparison-panel header button { padding: 2px 7px; min-height: 28px; }
+#designComparisonViewer .comparison-panel output { font-size: 10px; font-variant-numeric: tabular-nums; color: #c9b8c3; white-space: nowrap; }
+#designComparisonViewer .comparison-stage { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; min-width: 0; overflow: hidden; overscroll-behavior: contain; touch-action: none; background: radial-gradient(ellipse at center, #3c242c22, transparent), #0c0b0e; }
+#designComparisonViewer .comparison-stage img { display: block; width: 100%; height: 100%; object-fit: contain; flex-shrink: 0; user-select: none; cursor: grab; }
+#designComparisonViewer .comparison-stage[data-type='pdf'] { display: block; overflow: auto; padding: 12px; }
+#designComparisonViewer .comparison-stage canvas { display: block; margin: auto; background: white; max-width: none; }
+#designComparisonViewer .comparison-placeholder { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: #afa0a9; }
+#designComparisonViewer .comparison-retry { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); }
+#designComparisonViewer .comparison-panel > footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid var(--comparison-border); background: #19151be6; }
+#designComparisonViewer .comparison-panel footer > div { display: flex; align-items: center; gap: 5px; }
+#designComparisonViewer .comparison-panel footer button { min-height: 30px; padding: 4px 8px; }
+#designComparisonViewer .comparison-fallback { display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; width: 100%; height: 100%; text-align: center; }
+#designComparisonViewer .comparison-fallback > span { font-size: 38px; color: #c68b9c; }
+#designComparisonViewer .comparison-fallback strong { overflow-wrap: anywhere; max-width: 100%; }
+#designComparisonViewer .comparison-fallback p { font-size: 11px; color: #afa0a9; margin: 0; }
+#designComparisonViewer .comparison-approval-panel { height: 100%; min-width: 0; min-height: 0; overflow: hidden; overscroll-behavior: contain; border: 1px solid var(--comparison-border); border-radius: 11px; background: #19151b; background: linear-gradient(155deg, #39202b66, transparent 45%), #19151b; display: flex; flex-direction: column; }
+#designComparisonViewer [data-comparison-approval-files] { flex: 0 0 auto; display: flex; flex-direction: column; }
+#designComparisonViewer [data-comparison-approval-files] > div[data-approval-file] { flex: 0 0 auto; display: flex; flex-direction: column; }
+#designComparisonViewer [data-comparison-pattern-chat] { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+#designComparisonViewer .comparison-approval-panel[data-has-chat='false'] [data-comparison-approval-files] { flex: 1 1 0; height: 100%; }
+#designComparisonViewer .comparison-approval-empty { padding: 22px; color: #afa0a9; line-height: 1.7; font-size: 12px; }
+#designComparisonViewer .comparison-approval-empty h2 { font-size: 18px; color: #f3e7eb; font-weight: 600; }
+#designComparisonViewer .comparison-status-badge { font-size: 11px; color: #eec878; }
+#designComparisonViewer .comparison-status-badge.approved { color: #8dd9af; }
+#designComparisonViewer .comparison-status-badge.rejected { color: #ee9caa; }
+#designComparisonViewer .comparison-information { grid-row: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 16px; border-top: 1px solid var(--comparison-border); background: #151116; font-size: 10px; color: #9e8b98; min-height: 0; max-height: 46px; overflow: hidden; }
+#designComparisonViewer .comparison-information > span { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 35%; }
+#designComparisonViewer .comparison-information { line-height: 1.4; }
+#designComparisonViewer .comparison-information strong { color: #d9cbd3; font-weight: 500; }
+#designComparisonViewer .comparison-mobile-tabs { display: none; }
+#designComparisonViewer[data-panel-focus='reference'] [data-comparison-panel='upload'], #designComparisonViewer[data-panel-focus='upload'] [data-comparison-panel='reference'] { display: none; }
+#designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-workspace, #designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-carousels { grid-template-columns: minmax(0, 2fr) minmax(280px, 0.58fr); }
+#designComparisonViewer[data-panel-focus='reference'] [data-comparison-carousel='upload'], #designComparisonViewer[data-panel-focus='upload'] [data-comparison-carousel='reference'] { display: none; }
+#designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-carousel { grid-column: 1; }
+#designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-approval-selector { grid-column: 2; }
+#designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-panel { grid-column: 1; }
+#designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-approval-panel { grid-column: 2; }
+.comparison-entry-button { margin-top: 8px; padding: 8px 12px; border: 1px solid #725060; border-radius: 7px; background: #392a34; color: #eee4ec; cursor: pointer; font: inherit; font-size: 12px; }
+@supports (backdrop-filter: blur(10px)) { #designComparisonViewer .comparison-toolbar, #designComparisonViewer .comparison-approval-panel { backdrop-filter: blur(14px); } }
+@media (max-width: 1150px) { #designComparisonViewer { --comparison-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(290px, 0.8fr); } #designComparisonViewer .comparison-workspace, #designComparisonViewer .comparison-carousels { gap: 8px; padding-left: 10px; padding-right: 10px; } #designComparisonViewer .comparison-panel > header { padding: 8px; } #designComparisonViewer .comparison-panel header > div:first-child { flex-basis: 100%; } }
+@media (max-width: 900px) {
+ #designComparisonViewer { grid-template-rows: auto auto auto minmax(0, 1fr) auto; --comparison-columns: minmax(0, 1fr) minmax(0, 1fr); }
+ #designComparisonViewer .comparison-toolbar { padding: 10px 12px; gap: 8px; } #designComparisonViewer h1 { font-size: 15px; } #designComparisonViewer .comparison-brand p { display: none; } #designComparisonViewer .comparison-brand > img { width: 48px; }
+ #designComparisonViewer .comparison-approval-selector { display: none; }
+ #designComparisonViewer .comparison-mobile-tabs { grid-row: 3; display: flex; gap: 6px; padding: 4px 10px 10px; }
+ #designComparisonViewer .comparison-mobile-tabs button { flex: 1; }
+ #designComparisonViewer .comparison-mobile-tabs button[aria-pressed='true'] { border-color: #ff5665; background: #ff343e16; }
+ #designComparisonViewer .comparison-workspace { grid-row: 4; }
+ #designComparisonViewer .comparison-information { grid-row: 5; }
+ #designComparisonViewer .comparison-approval-panel { display: none; }
+ #designComparisonViewer[data-mobile-side='approval'] .comparison-approval-panel { display: flex; flex-direction: column; grid-column: 1 / -1; }
+ #designComparisonViewer[data-mobile-side='approval'] .comparison-panel { display: none; }
+ #designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-workspace, #designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-carousels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+ #designComparisonViewer .comparison-toolbar { flex-wrap: wrap; padding: 10px; }
+ #designComparisonViewer .comparison-toolbar-actions { width: 100%; justify-content: space-between; gap: 4px; }
+ #designComparisonViewer .comparison-toolbar-actions :is(button, a) { min-height: 34px; padding: 5px 7px; font-size: 10px; }
+ #designComparisonViewer .comparison-carousels { gap: 8px; padding: 8px 10px; }
+ #designComparisonViewer .comparison-carousel > header { gap: 4px; margin-bottom: 4px; }
+ #designComparisonViewer .comparison-carousel strong { font-size: 10px; }
+ #designComparisonViewer .comparison-carousel header button { min-height: 22px; padding: 0 5px; }
+ #designComparisonViewer .comparison-thumbnails { height: 39px; padding: 0 12px; gap: 5px; }
+ #designComparisonViewer .comparison-thumbnails button { flex-basis: 45px; width: 45px; height: 34px; }
+ #designComparisonViewer .comparison-workspace, #designComparisonViewer[data-panel-focus]:not([data-panel-focus='']) .comparison-workspace { grid-template-columns: minmax(0, 1fr); padding: 0 10px 8px; }
+ #designComparisonViewer[data-mobile-side='reference'] [data-comparison-panel='upload'], #designComparisonViewer[data-mobile-side='upload'] [data-comparison-panel='reference'] { display: none; }
+ #designComparisonViewer .comparison-panel > header > div:first-child { flex-basis: auto; }
+ #designComparisonViewer .comparison-approval-panel { grid-column: 1 !important; }
+ #designComparisonViewer .comparison-information { gap: 3px 10px; padding: 6px 10px; font-size: 9px; max-height: 39px; }
+ #designComparisonViewer .comparison-information > span { max-width: 65%; }
+}

@@ -1,0 +1,1733 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}
+<template data-fabro-page-head>
+{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+{% endif %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% translate "Add Complaint - Fabro Leather" %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <style data-fabro-page-asset>
+        .page-container {
+            max-width: 1720px;
+            margin: 0 auto;
+            padding: 0.9rem 1.35rem 1.35rem;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 0.85rem;
+        }
+
+        .page-title {
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--dark-text);
+            margin-bottom: 0.2rem;
+        }
+
+        body.light-mode .page-title {
+            color: var(--light-text);
+        }
+
+        .page-subtitle {
+            color: var(--dark-text-secondary);
+            font-size: 0.9rem;
+        }
+
+        body.light-mode .page-subtitle {
+            color: var(--light-text-secondary);
+        }
+
+        .complaint-type-dock {
+            width: min(var(--complaint-type-dock-width, 980px), calc(100% - 1rem));
+            margin: 0 auto 0.9rem;
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            align-items: center;
+            gap: 0.28rem;
+            padding: 0.36rem;
+            box-sizing: border-box;
+            border-radius: 999px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035));
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            -webkit-backdrop-filter: blur(16px) saturate(132%);
+            backdrop-filter: blur(16px) saturate(132%);
+        }
+
+        body.light-mode .complaint-type-dock {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.76), rgba(244, 244, 245, 0.5));
+            border-color: rgba(24, 24, 27, 0.12);
+            box-shadow: 0 18px 44px rgba(24, 24, 27, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.86);
+        }
+
+        .complaint-type-tab {
+            width: 100%;
+            min-width: 0;
+            border: 0;
+            min-height: 2.7rem;
+            padding: 0.62rem 1rem;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--dark-text-secondary);
+            font-weight: 700;
+            font-size: 0.78rem;
+            letter-spacing: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms var(--motion-ease);
+        }
+
+        body.light-mode .complaint-type-tab {
+            color: var(--light-text-secondary);
+        }
+
+        .complaint-type-tab:hover {
+            color: #fff;
+            background: rgba(220, 38, 38, 0.18);
+            transform: translateY(-1px);
+        }
+
+        body.light-mode .complaint-type-tab:hover {
+            color: var(--primary-color);
+            background: rgba(220, 38, 38, 0.1);
+        }
+
+        .complaint-type-tab.is-active {
+            color: #fff;
+            background: var(--primary-color);
+            box-shadow: 0 12px 26px rgba(220, 38, 38, 0.28);
+        }
+
+        .complaint-type-tab i {
+            font-size: 0.9rem;
+        }
+
+        .complaint-type-tab[data-complaint-type="pattern"].is-active {
+            background: #dc2626;
+            box-shadow: 0 12px 26px rgba(220, 38, 38, 0.28);
+        }
+
+        .complaint-type-tab[data-complaint-type="production"].is-active {
+            background: #b45309;
+            box-shadow: 0 12px 26px rgba(180, 83, 9, 0.26);
+        }
+
+        .complaint-type-tab[data-complaint-type="quality"].is-active {
+            background: #059669;
+            box-shadow: 0 12px 26px rgba(5, 150, 105, 0.26);
+        }
+
+        .complaint-type-tab[data-complaint-type="line"].is-active {
+            background: #2563eb;
+            box-shadow: 0 12px 26px rgba(37, 99, 235, 0.26);
+        }
+
+        .form-container {
+            background: var(--dark-surface);
+            border-radius: var(--border-radius);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        body.light-mode .form-container {
+            background: var(--light-surface);
+            border-color: #e2e8f0;
+        }
+
+        .complaint-type-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            min-width: 0;
+            padding: 0.72rem 0.9rem;
+            border: 1px solid rgba(248, 113, 113, 0.42);
+            border-left: 4px solid #dc2626;
+            border-radius: 8px;
+            background: rgba(31, 31, 35, 0.96);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+            -webkit-backdrop-filter: blur(16px) saturate(125%);
+            backdrop-filter: blur(16px) saturate(125%);
+        }
+
+        body.light-mode .complaint-type-indicator {
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        }
+
+        .complaint-type-indicator.type-production {
+            border-color: rgba(217, 119, 6, 0.42);
+            border-left-color: #d97706;
+        }
+
+        .complaint-type-indicator.type-quality {
+            border-color: rgba(16, 185, 129, 0.42);
+            border-left-color: #059669;
+        }
+
+        .complaint-type-indicator.type-line {
+            border-color: rgba(59, 130, 246, 0.42);
+            border-left-color: #2563eb;
+        }
+
+        .complaint-type-indicator-icon {
+            flex: 0 0 2.45rem;
+            width: 2.45rem;
+            height: 2.45rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 7px;
+            color: #fff;
+            background: #dc2626;
+            font-size: 1rem;
+        }
+
+        .type-production .complaint-type-indicator-icon { background: #b45309; }
+        .type-quality .complaint-type-indicator-icon { background: #059669; }
+        .type-line .complaint-type-indicator-icon { background: #2563eb; }
+
+        .complaint-type-indicator-copy {
+            min-width: 0;
+            display: grid;
+            gap: 0.08rem;
+        }
+
+        .complaint-type-indicator-kicker {
+            color: var(--dark-text-secondary);
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .complaint-type-indicator-title {
+            color: var(--dark-text);
+            font-size: 0.92rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .complaint-type-indicator-description {
+            color: var(--dark-text-secondary);
+            font-size: 0.72rem;
+            line-height: 1.3;
+        }
+
+        body.light-mode .complaint-type-indicator-kicker,
+        body.light-mode .complaint-type-indicator-description {
+            color: var(--light-text-secondary);
+        }
+
+        body.light-mode .complaint-type-indicator-title {
+            color: var(--light-text);
+        }
+
+        /* Compact Responsive Grid */
+        .complaint-form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            align-items: start;
+        }
+
+        .form-group {
+            margin-bottom: 0;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .form-label {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-weight: 600;
+            color: var(--dark-text);
+            margin-bottom: 0.32rem;
+            font-size: 0.78rem;
+            line-height: 1.3;
+        }
+
+        body.light-mode .form-label {
+            color: var(--light-text);
+        }
+
+        .required-indicator {
+            color: #ef4444;
+            font-weight: 700;
+        }
+
+        .form-input,
+        .form-select,
+        .date-input {
+            width: 100%;
+            height: 42px;
+            min-height: 42px;
+            padding: 0.5rem 0.75rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background-color: var(--dark-bg);
+            color: var(--dark-text);
+            font-size: 0.82rem;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .form-input,
+        body.light-mode .form-select,
+        body.light-mode .date-input {
+            background-color: var(--light-surface);
+            color: var(--light-text);
+            border-color: #e2e8f0;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .date-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-input.is-invalid,
+        .form-select.is-invalid {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+        }
+
+        .field-error-message {
+            color: #ef4444;
+            font-size: 0.74rem;
+            font-weight: 600;
+            margin-top: 0.28rem;
+            line-height: 1.25;
+        }
+
+        .form-textarea {
+            width: 100%;
+            min-height: 110px;
+            height: 140px;
+            padding: 0.55rem 0.75rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background-color: var(--dark-bg);
+            color: var(--dark-text);
+            font-size: 0.82rem;
+            transition: all 0.2s ease;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .form-textarea {
+            background-color: var(--light-surface);
+            color: var(--light-text);
+            border-color: #e2e8f0;
+        }
+
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-subsection-heading {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--dark-text);
+            padding-top: 0.25rem;
+            padding-bottom: 0.35rem;
+            margin-top: 0.2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        body.light-mode .form-subsection-heading {
+            color: var(--light-text);
+            border-bottom-color: #e2e8f0;
+        }
+
+        .form-subsection-heading i {
+            color: var(--primary-color);
+            font-size: 0.95rem;
+        }
+
+        .col-span-half {
+            grid-column: span 2;
+        }
+
+        .date-input-wrapper {
+            position: relative;
+        }
+
+        .date-icon {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--dark-text-secondary);
+            pointer-events: none;
+        }
+
+        body.light-mode .date-icon {
+            color: var(--light-text-secondary);
+        }
+
+        .file-upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            min-height: 140px;
+            height: 140px;
+            padding: 0.75rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.85rem;
+            box-sizing: border-box;
+        }
+
+        body.light-mode .file-upload-area {
+            border-color: #cbd5e1;
+        }
+
+        .file-upload-area:hover {
+            border-color: var(--primary-color);
+            background-color: rgba(37, 99, 235, 0.05);
+        }
+
+        .file-upload-icon {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+
+        .file-upload-text {
+            color: var(--dark-text-secondary);
+            font-size: 0.78rem;
+            line-height: 1.35;
+            text-align: left;
+        }
+
+        body.light-mode .file-upload-text {
+            color: var(--light-text-secondary);
+        }
+
+        .file-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .media-preview-strip {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 0.5rem;
+            max-height: 8.5rem;
+            overflow-y: auto;
+            margin-top: 0.5rem;
+            padding: 0.25rem 0.25rem 0.25rem 0;
+        }
+
+        .media-preview-strip.has-files {
+            display: grid;
+        }
+
+        .media-preview-item {
+            position: relative;
+            min-height: 4.5rem;
+            height: 4.5rem;
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(18, 18, 20, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--dark-text-secondary);
+            font-size: 0.65rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0.25rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .media-preview-item img,
+        .media-preview-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 6px;
+            display: block;
+        }
+
+        .media-remove-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(15, 15, 18, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.68rem;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+            z-index: 10;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+            transition: all var(--motion-fast) cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .media-remove-btn::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            bottom: -6px;
+            left: -6px;
+            right: -6px;
+        }
+
+        .media-remove-btn:hover,
+        .media-remove-btn:focus-visible {
+            background: #dc2626;
+            border-color: #ef4444;
+            color: #ffffff;
+            transform: scale(1.15);
+            outline: none;
+            box-shadow: 0 3px 8px rgba(220, 38, 38, 0.55);
+        }
+
+        .media-remove-btn:active {
+            transform: scale(0.95);
+        }
+
+        body.light-mode .media-preview-item {
+            background: rgba(255, 255, 255, 0.85);
+            border-color: rgba(0, 0, 0, 0.12);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        body.light-mode .media-remove-btn {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(0, 0, 0, 0.18);
+            color: #374151;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        body.light-mode .media-remove-btn:hover,
+        body.light-mode .media-remove-btn:focus-visible {
+            background: #dc2626;
+            border-color: #ef4444;
+            color: #ffffff;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 0.65rem;
+            justify-content: flex-end;
+            align-items: center;
+            padding-top: 0.75rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .btn-group {
+            border-top-color: #e2e8f0;
+        }
+
+        .btn {
+            padding: 0.55rem 1.15rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--dark-card);
+            color: var(--dark-text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .btn-secondary {
+            background: var(--light-card);
+            color: var(--light-text-secondary);
+            border-color: #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: var(--dark-surface);
+            color: var(--dark-text);
+        }
+
+        body.light-mode .btn-secondary:hover {
+            background: var(--light-surface);
+            color: var(--light-text);
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .loading-spinner {
+            background: var(--dark-surface);
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            text-align: center;
+            color: var(--dark-text);
+        }
+
+        body.light-mode .loading-spinner {
+            background: var(--light-surface);
+            color: var(--light-text);
+        }
+
+        /* Tablet Breakpoint: 768px – 1199px -> 2-column grid */
+        @media (max-width: 1199px) and (min-width: 768px) {
+            .complaint-form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px;
+            }
+            .col-span-half {
+                grid-column: span 1;
+            }
+        }
+
+        /* Mobile Breakpoint: below 768px -> 1-column layout */
+        @media (max-width: 767px) {
+            .page-container {
+                padding: 0.75rem;
+            }
+
+            .form-container {
+                padding: 1rem;
+                gap: 0.75rem;
+            }
+
+            .complaint-form-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .col-span-half {
+                grid-column: span 1;
+            }
+
+            .file-upload-area {
+                min-height: 120px;
+                height: 120px;
+            }
+
+            .btn-group {
+                flex-direction: row;
+                justify-content: center;
+                gap: 0.65rem;
+                padding-block: 0.75rem 0.25rem;
+            }
+
+            .btn-group .btn {
+                width: 3rem;
+                height: 3rem;
+                min-width: 3rem;
+                min-height: 3rem;
+                flex: 0 0 3rem;
+                padding: 0;
+                justify-content: center;
+                border-radius: 8px;
+                font-size: 1rem;
+            }
+
+            .btn-group .btn-label {
+                display: none;
+            }
+
+            .complaint-type-dock {
+                width: 100%;
+                max-width: 100%;
+                grid-auto-flow: row;
+                grid-auto-columns: auto;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.35rem;
+                padding: 0.35rem;
+                border-radius: 14px;
+                box-sizing: border-box;
+            }
+
+            .complaint-type-tab {
+                min-height: 2.75rem;
+                padding: 0.5rem 0.4rem;
+                border-radius: 10px;
+                font-size: 0.68rem;
+                gap: 0.35rem;
+                box-sizing: border-box;
+            }
+
+            .complaint-type-dock > .complaint-type-tab:only-child,
+            .complaint-type-dock > .complaint-type-tab:nth-child(3):last-child {
+                grid-column: 1 / -1;
+            }
+        }
+    </style>
+{% if is_htmx_request %}
+</template>
+{% else %}
+</head>
+<body>
+    {% include 'management/base.html' %}
+{% endif %}
+
+    <div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}">
+    <div class="page-container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-plus-circle" style="color: var(--primary-color);"></i>
+                {% translate "Add New Complaint" %}
+            </h1>
+            <p class="page-subtitle">{% translate "Register a new customer complaint with detailed information" %}</p>
+        </div>
+
+        <div class="complaint-type-dock" aria-label="{% translate "Complaint window type" %}" style="--complaint-type-dock-width: {{ complaint_type_dock_width }}px;">
+            {% if 'pattern' in allowed_complaint_types %}
+            <button type="button" class="complaint-type-tab{% if selected_complaint_type == 'pattern' %} is-active{% endif %}"
+                    id="complaint-type-pattern" data-complaint-type="pattern"
+                    aria-pressed="{% if selected_complaint_type == 'pattern' %}true{% else %}false{% endif %}">
+                <i class="fas fa-draw-polygon"></i>
+                <span>{% translate "PATTERN COMPLAINT" %}</span>
+            </button>
+            {% endif %}
+            {% if 'production' in allowed_complaint_types %}
+            <button type="button" class="complaint-type-tab{% if selected_complaint_type == 'production' %} is-active{% endif %}"
+                    id="complaint-type-production" data-complaint-type="production"
+                    aria-pressed="{% if selected_complaint_type == 'production' %}true{% else %}false{% endif %}">
+                <i class="fas fa-industry"></i>
+                <span>{% translate "PRODUCTION COMPLAINT" %}</span>
+            </button>
+            {% endif %}
+            {% if 'quality' in allowed_complaint_types %}
+            <button type="button" class="complaint-type-tab{% if selected_complaint_type == 'quality' %} is-active{% endif %}"
+                    id="complaint-type-quality" data-complaint-type="quality"
+                    aria-pressed="{% if selected_complaint_type == 'quality' %}true{% else %}false{% endif %}">
+                <i class="fas fa-award"></i>
+                <span>{% translate "QUALITY COMPLAINT" %}</span>
+            </button>
+            {% endif %}
+            {% if 'line' in allowed_complaint_types %}
+            <button type="button" class="complaint-type-tab{% if selected_complaint_type == 'line' %} is-active{% endif %}"
+                    id="complaint-type-line" data-complaint-type="line"
+                    aria-pressed="{% if selected_complaint_type == 'line' %}true{% else %}false{% endif %}">
+                <i class="fas fa-layer-group"></i>
+                <span>{% translate "FACTORY COMPLAINT" %}</span>
+            </button>
+            {% endif %}
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="form-container" id="complaint-form"
+              data-direct-media-uploads="{{ direct_media_uploads|yesno:'true,false' }}"
+              data-sign-upload-url="{% url 'complaint_media_signed_upload' %}"
+              data-discard-upload-url="{% url 'complaint_media_discard_uploads' %}" {% activity_attrs 'complaint.media_upload' %}>
+            {% csrf_token %}
+            {% if media_upload_batch %}
+                <input type="hidden" name="media_upload_batch" value="{{ media_upload_batch.id }}">
+            {% endif %}
+            <input type="hidden" name="complaint_type" id="id_complaint_type" value="{{ selected_complaint_type }}">
+
+            <input type="hidden" name="status" id="id_status" value="Open">
+            <section class="complaint-type-indicator type-{{ selected_complaint_type }}"
+                     id="complaint-type-indicator" aria-live="polite" aria-atomic="true">
+                <span class="complaint-type-indicator-icon" aria-hidden="true">
+                    <i id="complaint-type-indicator-icon"
+                       class="fas {% if selected_complaint_type == 'production' %}fa-industry{% elif selected_complaint_type == 'quality' %}fa-award{% elif selected_complaint_type == 'line' %}fa-layer-group{% else %}fa-draw-polygon{% endif %}"></i>
+                </span>
+                <span class="complaint-type-indicator-copy">
+                    <span class="complaint-type-indicator-kicker">{% translate "Creating" %}</span>
+                    <strong class="complaint-type-indicator-title" id="complaint-type-indicator-title">
+                        {% if selected_complaint_type == 'production' %}Production Complaint{% elif selected_complaint_type == 'quality' %}Quality Complaint{% elif selected_complaint_type == 'line' %}Factory Complaint{% else %}Pattern Complaint{% endif %}
+                    </strong>
+                    <span class="complaint-type-indicator-description" id="complaint-type-indicator-description">
+                        {% if selected_complaint_type == 'production' %}Manufacturing, material, or stitching defect.{% elif selected_complaint_type == 'quality' %}Quality-related complaint using the standard report fields.{% elif selected_complaint_type == 'line' %}Urgent assembly-line fitment issue.{% else %}Template, dimension, or cutting issue.{% endif %}
+                    </span>
+                </span>
+            </section>
+
+            <div class="complaint-form-grid">
+                <!-- Row 1: Date | Priority | Type | Series -->
+                <div class="form-group">
+                    <label class="form-label" for="dateInput">{% translate "Date" %} <span class="required-indicator">*</span></label>
+                    <div class="date-input-wrapper">
+                        <div class="date-input" id="dateInput" tabindex="0">
+                            {{ form.date }}
+                            <i class="fas fa-calendar-alt date-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_priority">{{ form.priority.label }} <span class="required-indicator">*</span></label>
+                    {{ form.priority }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_case_sub_category">{% translate "Type" %} <span class="required-indicator">*</span></label>
+                    {{ form.case_sub_category }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_series">{{ form.series.label }} <span class="required-indicator">*</span></label>
+                    {{ form.series }}
+                </div>
+
+                <!-- Row 2: Brand | Model | Sub-model | Year -->
+                <div class="form-group">
+                    <label class="form-label" for="id_brand">{{ form.brand.label }} <span class="required-indicator">*</span></label>
+                    {{ form.brand }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_model">{{ form.model.label }} <span class="required-indicator">*</span></label>
+                    {{ form.model }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_sub_model">{{ form.sub_model.label }} <span class="required-indicator">*</span></label>
+                    {{ form.sub_model }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_year">{{ form.year.label }} <span class="required-indicator">*</span></label>
+                    {{ form.year }}
+                </div>
+
+                <!-- Row 3: Material | SKU | Serial No -->
+                <div class="form-group">
+                    <label class="form-label" for="id_material">{{ form.material.label }} <span class="required-indicator">*</span></label>
+                    {{ form.material }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_sku">{% translate "SKU" %} <span class="required-indicator">*</span></label>
+                    {{ form.sku }}
+                </div>
+
+                <div class="form-group" id="serialNoGroup">
+                    <label class="form-label" for="id_serial_no">
+                        {% translate "Serial No" %} <span class="required-indicator">*</span>
+                    </label>
+                    {{ form.serial_no }}
+                    <div class="field-error-message" id="serialNoError" style="display: none;"></div>
+                    {% if form.serial_no.errors %}
+                        <div class="field-error-message">
+                            {{ form.serial_no.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Row 4: Subsection Heading: Complaint Product -->
+                <div class="form-subsection-heading">
+                    <i class="fas fa-boxes-stacked"></i>
+                    <span>{% translate "Complaint Product" %}</span>
+                </div>
+
+                <!-- Row 5: Batch No (50%) | Shipment/Order No (50%) -->
+                <div class="form-group col-span-half">
+                    <label class="form-label" for="id_batch_no">{% translate "Batch No" %}</label>
+                    {{ form.batch_no }}
+                    {% if form.batch_no.errors %}
+                        <div class="field-error-message">
+                            {{ form.batch_no.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group col-span-half">
+                    <label class="form-label" for="id_shipment_order_no">{% translate "Shipment/Order No" %}</label>
+                    {{ form.shipment_order_no }}
+                    {% if form.shipment_order_no.errors %}
+                        <div class="field-error-message">
+                            {{ form.shipment_order_no.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Row 6: Complaint Description (50%) | Media Files (50%) -->
+                <div class="form-group col-span-half">
+                    <label class="form-label" for="id_complaint_description">{{ form.complaint_description.label }} <span class="required-indicator">*</span></label>
+                    {{ form.complaint_description }}
+                    {% if form.complaint_description.errors %}
+                        <div class="field-error-message">
+                            {{ form.complaint_description.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group col-span-half media-files-group">
+                    <label class="form-label">{% translate "Media Files" %}</label>
+                    <div class="file-upload-area">
+                        <div class="file-upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="file-upload-text">
+                            <strong>{% translate "Click to upload" %}</strong> {% translate "or drag and drop" %}<br>
+                            {% translate "Images and videos (Max 100MB each)" %}
+                        </div>
+                        <input type="file" name="media_files" id="media_files" multiple class="file-input" accept="image/*,video/*">
+                    </div>
+                    <div class="media-preview-strip" id="mediaPreviewStrip" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button type="reset" class="btn btn-secondary" id="clearComplaintForm" aria-label="{% translate "Clear complaint form" %}" title="{% translate "Clear form" %}">
+                    <i class="fas fa-eraser"></i>
+                    <span class="btn-label">{% translate "Clear" %}</span>
+                </button>
+                <a href="{% url 'complaint_list' %}" class="btn btn-secondary" aria-label="{% translate "Cancel complaint" %}" title="{% translate "Cancel" %}" {% activity_attrs 'complaint.view' %}>
+                    <i class="fas fa-times"></i>
+                    <span class="btn-label">{% translate "Cancel" %}</span>
+                </a>
+                <button type="submit" class="btn btn-primary" id="save-complaint-button"
+                        aria-label="Save {{ selected_complaint_type }} complaint" title="Save {{ selected_complaint_type }} complaint">
+                    <i class="fas fa-save"></i>
+                    <span class="btn-label" id="save-complaint-label">Save {% if selected_complaint_type == 'production' %}Production{% elif selected_complaint_type == 'quality' %}Quality{% elif selected_complaint_type == 'line' %}Factory{% else %}Pattern{% endif %} Complaint</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="loading"></div>
+            <p style="margin-top: 1rem;" id="complaint-saving-message">{% blocktranslate with type=selected_complaint_type %}Saving {{ type }} complaint...{% endblocktranslate %}</p>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        const pageScope = window.fabroCreatePageScope();
+
+        // Date picker functionality
+        function initDatePicker() {
+            const dateInput = document.getElementById('dateInput');
+            if (!dateInput) {
+                return;
+            }
+
+            let hiddenDateInput = document.getElementById('complaintDateHidden');
+            if (!hiddenDateInput) {
+                hiddenDateInput = document.createElement('input');
+                hiddenDateInput.type = 'hidden';
+                hiddenDateInput.name = 'date';
+                hiddenDateInput.id = 'complaintDateHidden';
+                dateInput.parentNode.appendChild(hiddenDateInput);
+            }
+
+            const today = new Date();
+            const formattedDate = formatDateDisplay(today);
+            dateInput.value = formattedDate;
+            hiddenDateInput.value = formatDateForSubmission(today);
+
+            if (dateInput.dataset.pickerInitialized === 'true') {
+                return;
+            }
+
+            dateInput.dataset.pickerInitialized = 'true';
+            dateInput.addEventListener('click', function() {
+                const activeHiddenDateInput = document.getElementById('complaintDateHidden');
+                const input = document.createElement('input');
+                input.type = 'date';
+                input.style.position = 'absolute';
+                input.style.left = '-9999px';
+                document.body.appendChild(input);
+
+                if (activeHiddenDateInput.value) {
+                    input.value = activeHiddenDateInput.value;
+                } else {
+                    input.value = formatDateForSubmission(new Date());
+                }
+
+                input.addEventListener('change', function() {
+                    if (this.value) {
+                        const selectedDate = new Date(this.value);
+                        dateInput.value = formatDateDisplay(selectedDate);
+                        activeHiddenDateInput.value = this.value;
+                    }
+                    document.body.removeChild(this);
+                });
+
+                input.click();
+            });
+        }
+
+        function formatDateDisplay(date) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = months[date.getMonth()];
+            const year = String(date.getFullYear()).slice(-2);
+            return `${day}-${month}-${year}`;
+        }
+
+        function formatDateForSubmission(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        if (!window.FabroI18n) {
+            window.FabroI18n = {
+                gettext: (msg) => (typeof window.gettext === 'function' ? window.gettext(msg) : msg),
+                interpolate: (fmt, values) => (typeof window.interpolate === 'function' ? window.interpolate(fmt, values) : fmt),
+                ngettext: (s, p, c) => (c === 1 ? s : p),
+            };
+        }
+
+        const complaintTypeDefinitions = {
+            pattern: {
+                label: window.FabroI18n.gettext('Pattern Complaint'),
+                description: window.FabroI18n.gettext('Template, dimension, or cutting issue.'),
+                icon: 'fas fa-draw-polygon',
+            },
+            production: {
+                label: window.FabroI18n.gettext('Production Complaint'),
+                description: window.FabroI18n.gettext('Manufacturing, material, or stitching defect.'),
+                icon: 'fas fa-industry',
+            },
+            quality: {
+                label: window.FabroI18n.gettext('Quality Complaint'),
+                description: window.FabroI18n.gettext('Quality-related complaint using the standard report fields.'),
+                icon: 'fas fa-award',
+            },
+            line: {
+                label: window.FabroI18n.gettext('Factory Complaint'),
+                description: window.FabroI18n.gettext('Urgent assembly-line fitment issue.'),
+                icon: 'fas fa-layer-group',
+            },
+        };
+
+        let complaintTypeRequestController = null;
+
+        function refreshComplaintTypeOptions(complaintType) {
+            const typeSelect = document.getElementById('id_case_sub_category');
+            if (!typeSelect) return;
+
+            const previousValue = typeSelect.value;
+            typeSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Loading types...')}</option>`;
+            typeSelect.disabled = true;
+            complaintTypeRequestController?.abort();
+            complaintTypeRequestController = new AbortController();
+
+            pageScope.fetch(`/api/complaint-types/${encodeURIComponent(complaintType)}/`, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                signal: complaintTypeRequestController.signal,
+            })
+                .then((response) => {
+                    if (!response.ok) throw new Error(`Type request failed with ${response.status}`);
+                    return response.json();
+                })
+                .then((items) => {
+                    typeSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Select Type')}</option>`;
+                    items.forEach((item) => {
+                        const option = document.createElement('option');
+                        option.value = item.id;
+                        option.textContent = item.name;
+                        typeSelect.appendChild(option);
+                    });
+                    if (items.some((item) => String(item.id) === previousValue)) {
+                        typeSelect.value = previousValue;
+                    }
+                    typeSelect.disabled = false;
+                })
+                .catch((error) => {
+                    if (error.name === 'AbortError') return;
+                    console.error('Error loading complaint types:', error);
+                    typeSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Unable to load types')}</option>`;
+                    typeSelect.disabled = false;
+                    showToast(window.FabroI18n.gettext('Error loading complaint types'), 'error');
+                });
+        }
+
+        function syncComplaintTypeRecognition(requestedType) {
+            const tabs = Array.from(document.querySelectorAll('.complaint-type-tab'));
+            const typeInput = document.getElementById('id_complaint_type');
+            const availableTypes = tabs.map((tab) => tab.dataset.complaintType);
+            const complaintType = availableTypes.includes(requestedType) ? requestedType : availableTypes[0];
+            const definition = complaintTypeDefinitions[complaintType];
+            if (!typeInput || !definition) {
+                return;
+            }
+
+            typeInput.value = complaintType;
+            tabs.forEach((tab) => {
+                const isActive = tab.dataset.complaintType === complaintType;
+                tab.classList.toggle('is-active', isActive);
+                tab.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+
+            const indicator = document.getElementById('complaint-type-indicator');
+            const indicatorIcon = document.getElementById('complaint-type-indicator-icon');
+            const indicatorTitle = document.getElementById('complaint-type-indicator-title');
+            const indicatorDescription = document.getElementById('complaint-type-indicator-description');
+            const saveButton = document.getElementById('save-complaint-button');
+            const saveLabel = document.getElementById('save-complaint-label');
+            const savingMessage = document.getElementById('complaint-saving-message');
+            const actionLabel = window.FabroI18n.interpolate(
+                window.FabroI18n.gettext('Save %(type)s'),
+                { type: definition.label }
+            );
+
+            if (indicator) {
+                indicator.classList.remove('type-pattern', 'type-production', 'type-quality', 'type-line');
+                indicator.classList.add(`type-${complaintType}`);
+            }
+            if (indicatorIcon) indicatorIcon.className = definition.icon;
+            if (indicatorTitle) indicatorTitle.textContent = definition.label;
+            if (indicatorDescription) indicatorDescription.textContent = definition.description;
+            if (saveLabel) saveLabel.textContent = actionLabel;
+            if (saveButton) {
+                saveButton.setAttribute('aria-label', actionLabel);
+                saveButton.title = actionLabel;
+            }
+            if (savingMessage) savingMessage.textContent = window.FabroI18n.interpolate(
+                window.FabroI18n.gettext('Saving %(type)s...'),
+                { type: definition.label }
+            );
+            refreshComplaintTypeOptions(complaintType);
+        }
+
+        function syncComplaintTypeStickyOffset() {
+            const complaintForm = document.getElementById('complaint-form');
+            const navbar = document.querySelector('.navbar');
+            if (!complaintForm || !navbar) {
+                return;
+            }
+            complaintForm.style.setProperty(
+                '--complaint-type-sticky-top',
+                `${Math.ceil(navbar.getBoundingClientRect().height) + 8}px`,
+            );
+        }
+
+        function initComplaintTypeDock() {
+            const tabs = Array.from(document.querySelectorAll('.complaint-type-tab'));
+            const typeInput = document.getElementById('id_complaint_type');
+            if (!tabs.length || !typeInput) {
+                return;
+            }
+
+            tabs.forEach((tab) => {
+                if (tab.dataset.typeDockBound === 'true') {
+                    return;
+                }
+                tab.dataset.typeDockBound = 'true';
+                tab.addEventListener('click', () => {
+                    syncComplaintTypeRecognition(tab.dataset.complaintType);
+                });
+            });
+
+            syncComplaintTypeRecognition(typeInput.value);
+            syncComplaintTypeStickyOffset();
+        pageScope.listen(window, 'resize', syncComplaintTypeStickyOffset);
+        pageScope.listen(document, 'fabro:before-page-swap', function cleanupComplaintPage() {
+            window.removeEventListener('resize', syncComplaintTypeStickyOffset);
+        }, { once: true });
+            if ('ResizeObserver' in window) {
+                const navbar = document.querySelector('.navbar');
+                if (navbar) {
+                    const observer = new ResizeObserver(syncComplaintTypeStickyOffset);
+                    observer.observe(navbar);
+                    pageScope.onCleanup(() => observer.disconnect());
+                }
+            }
+        }
+
+        // Dynamic form loading
+        const dependentDataRequests = new Map();
+
+        function loadDependentData(url, targetId, emptyMessage) {
+            const targetSelect = document.getElementById(targetId);
+            dependentDataRequests.get(targetId)?.abort();
+            const requestController = new AbortController();
+            dependentDataRequests.set(targetId, requestController);
+            targetSelect.innerHTML = `<option value="">${emptyMessage}</option>`;
+            targetSelect.disabled = true;
+
+            pageScope.fetch(url, { signal: requestController.signal })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Dependent data request failed with ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    data.forEach(item => {
+                        const option = document.createElement('option');
+                        option.value = item.id;
+                        option.textContent = item.name || item.range;
+                        targetSelect.appendChild(option);
+                    });
+                    targetSelect.disabled = false;
+                })
+                .catch(error => {
+                    if (error.name === 'AbortError') {
+                        return;
+                    }
+                    console.error('Error loading data:', error);
+                    showToast(window.FabroI18n.gettext('Error loading data'), 'error');
+                })
+                .finally(() => {
+                    if (dependentDataRequests.get(targetId) === requestController) {
+                        dependentDataRequests.delete(targetId);
+                    }
+                });
+        }
+
+        function resetSkuOptions(message = window.FabroI18n.gettext('Select SKU')) {
+            const skuSelect = document.getElementById('id_sku');
+            if (!skuSelect) {
+                return;
+            }
+            skuSelect.innerHTML = `<option value="">${message}</option>`;
+            skuSelect.value = '';
+            skuSelect.setCustomValidity('');
+            skuSelect.classList.remove('is-invalid');
+        }
+
+        let skuRequestController = null;
+
+        function refreshSkuOptions() {
+            const skuSelect = document.getElementById('id_sku');
+            if (!skuSelect) {
+                return;
+            }
+
+            const params = new URLSearchParams({
+                brand: document.getElementById('id_brand')?.value || '',
+                model: document.getElementById('id_model')?.value || '',
+                sub_model: document.getElementById('id_sub_model')?.value || '',
+                year: document.getElementById('id_year')?.value || '',
+            });
+
+            resetSkuOptions(window.FabroI18n.gettext('Loading SKUs...'));
+            skuSelect.disabled = true;
+            skuRequestController?.abort();
+            skuRequestController = new AbortController();
+
+            pageScope.fetch(`{% url 'get_filtered_skus' %}?${params.toString()}`, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                signal: skuRequestController.signal,
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`SKU request failed with ${response.status}`);
+                    }
+                    const contentType = response.headers.get('content-type') || '';
+                    if (!contentType.includes('application/json')) {
+                        throw new Error('SKU request returned an invalid response');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    resetSkuOptions(data.length
+                        ? window.FabroI18n.gettext('Select SKU')
+                        : window.FabroI18n.gettext('No matching SKUs'));
+                    data.forEach(item => {
+                        const option = document.createElement('option');
+                        option.value = item.id;
+                        option.textContent = item.name;
+                        skuSelect.appendChild(option);
+                    });
+                    skuSelect.disabled = false;
+                })
+                .catch(error => {
+                    if (error.name === 'AbortError') {
+                        return;
+                    }
+                    console.error('Error loading SKUs:', error);
+                    resetSkuOptions(window.FabroI18n.gettext('Select SKU'));
+                    skuSelect.disabled = false;
+                    showToast(window.FabroI18n.gettext('Error loading SKUs'), 'error');
+                });
+        }
+
+        let availableYearsController = null;
+        let availableYearsCache = [];
+
+        function loadAvailableYears() {
+            const brandId = document.getElementById('id_brand')?.value || '';
+            const modelId = document.getElementById('id_model')?.value || '';
+            const subModelId = document.getElementById('id_sub_model')?.value || '';
+            const yearSelect = document.getElementById('id_year');
+            if (!yearSelect) return;
+
+            if (!modelId) {
+                yearSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Select Year')}</option>`;
+                yearSelect.disabled = true;
+                availableYearsCache = [];
+                return;
+            }
+
+            const previousYear = yearSelect.value;
+            yearSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Loading years...')}</option>`;
+            yearSelect.disabled = true;
+            availableYearsController?.abort();
+            availableYearsController = new AbortController();
+
+            const params = new URLSearchParams({
+                brand: brandId,
+                model: modelId,
+                sub_model: subModelId,
+            });
+
+            pageScope.fetch(`/api/available-years/?${params.toString()}`, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                signal: availableYearsController.signal,
+            })
+                .then(response => {
+                    if (!response.ok) throw new Error(`Years request failed with ${response.status}`);
+                    return response.json();
+                })
+                .then(items => {
+                    availableYearsCache = items;
+                    yearSelect.innerHTML = items.length
+                        ? `<option value="">${window.FabroI18n.gettext('Select Year')}</option>`
+                        : `<option value="">${window.FabroI18n.gettext('No years found')}</option>`;
+                    items.forEach(item => {
+                        const option = document.createElement('option');
+                        option.value = item.id;
+                        option.textContent = item.range;
+                        if (item.sub_model_id) {
+                            option.dataset.subModelId = item.sub_model_id;
+                        }
+                        yearSelect.appendChild(option);
+                    });
+                    if (items.some(item => String(item.id) === previousYear)) {
+                        yearSelect.value = previousYear;
+                    }
+                    yearSelect.disabled = false;
+                })
+                .catch(error => {
+                    if (error.name === 'AbortError') return;
+                    console.error('Error loading available years:', error);
+                    yearSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Select Year')}</option>`;
+                    yearSelect.disabled = false;
+                });
+        }
+
+        document.getElementById('id_brand').addEventListener('change', function () {
+            const brandId = this.value;
+            const modelSelect = document.getElementById('id_model');
+            const subModelSelect = document.getElementById('id_sub_model');
+            const yearSelect = document.getElementById('id_year');
+            availableYearsCache = [];
+            availableYearsController?.abort();
+            if (brandId) {
+                loadDependentData(`/api/models/${brandId}/`, 'id_model', window.FabroI18n.gettext('Select Model'));
+            } else {
+                modelSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Select Model')}</option>`;
+                modelSelect.disabled = true;
+            }
+            subModelSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Select Sub-Model')}</option>`;
+            subModelSelect.disabled = true;
+            yearSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Select Year')}</option>`;
+            yearSelect.disabled = true;
+            refreshSkuOptions();
+        });
+
+        document.getElementById('id_model').addEventListener('change', function () {
+            const modelId = this.value;
+            const subModelSelect = document.getElementById('id_sub_model');
+            if (modelId) {
+                loadDependentData(`/api/sub_models/${modelId}/`, 'id_sub_model', window.FabroI18n.gettext('Select Sub-Model'));
+                loadAvailableYears();
+            } else {
+                subModelSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Select Sub-Model')}</option>`;
+                subModelSelect.disabled = true;
+                const yearSelect = document.getElementById('id_year');
+                yearSelect.innerHTML = `<option value="">${window.FabroI18n.gettext('Select Year')}</option>`;
+                yearSelect.disabled = true;
+            }
+            refreshSkuOptions();
+        });
+
+        document.getElementById('id_sub_model').addEventListener('change', function () {
+            loadAvailableYears();
+            refreshSkuOptions();
+        });
+
+        document.getElementById('id_year').addEventListener('change', function () {
+            const yearId = this.value;
+            if (yearId && availableYearsCache.length) {
+                const matchedYear = availableYearsCache.find(item => String(item.id) === String(yearId));
+                const subModelSelect = document.getElementById('id_sub_model');
+                if (matchedYear && matchedYear.sub_model_id && subModelSelect && !subModelSelect.value) {
+                    if (Array.from(subModelSelect.options).some(opt => String(opt.value) === String(matchedYear.sub_model_id))) {
+                        subModelSelect.value = String(matchedYear.sub_model_id);
+                    }
+                }
+            }
+            refreshSkuOptions();
+        });
+
+        // File upload handling
+        const complaintDescriptionInput = document.getElementById('id_complaint_description');
+        const addComplaintFileInput = document.getElementById('media_files');
+        const addComplaintUploadArea = document.querySelector('.file-upload-area');
+        const uploadText = document.querySelector('.file-upload-text');
+        const mediaPreviewStrip = document.getElementById('mediaPreviewStrip');
+        const defaultUploadText = uploadText ? uploadText.innerHTML : '';
+        const maxMediaFiles = 10;
+        const maxMediaFileSize = 100 * 1024 * 1024;
+        let selectedMediaFiles = [];
+
+        function clearDefaultComplaintDescription() {
+            if (complaintDescriptionInput?.value.trim().toLowerCase() === 'not provided') {
+                complaintDescriptionInput.value = '';
+            }
+        }
+
+        complaintDescriptionInput?.addEventListener('focus', clearDefaultComplaintDescription);
+        complaintDescriptionInput?.addEventListener('click', clearDefaultComplaintDescription);
+
+        function clearMediaPreview() {
+            if (!mediaPreviewStrip) {
+                return;
+            }
+            mediaPreviewStrip.querySelectorAll('[data-object-url]').forEach((preview) => {
+                URL.revokeObjectURL(preview.dataset.objectUrl);
+            });
+            mediaPreviewStrip.innerHTML = '';
+            mediaPreviewStrip.classList.remove('has-files');
+        }
+
+        function renderMediaPreview(files) {
+            clearMediaPreview();
+            if (!mediaPreviewStrip || !files.length) {
+                return;
+            }
+
+            Array.from(files).forEach((file, index) => {
+                const item = document.createElement('div');
+                item.className = 'media-preview-item';
+
+                if (file.type.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    const url = URL.createObjectURL(file);
+                    img.src = url;
+                    img.alt = file.name;
+                    img.dataset.objectUrl = url;
+                    item.appendChild(img);
+                } else if (file.type.startsWith('video/')) {
+                    const video = document.createElement('video');
+                    const url = URL.createObjectURL(file);
+                    video.src = url;
+                    video.muted = true;
+                    video.dataset.objectUrl = url;
+                    item.appendChild(video);
+                } else {
+                    const span = document.createElement('span');
+                    span.textContent = file.name;
+                    span.style.padding = '0.2rem';
+                    span.style.wordBreak = 'break-all';
+                    item.appendChild(span);
+                }
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'media-remove-btn';
+                removeBtn.title = window.FabroI18n.gettext('Remove file');
+                removeBtn.setAttribute('aria-label', window.FabroI18n.gettext('Remove file'));
+                removeBtn.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+                removeBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    removeSelectedMediaFile(index);
+                });
+                item.appendChild(removeBtn);
+
+                mediaPreviewStrip.appendChild(item);
+            });
+
+            mediaPreviewStrip.classList.add('has-files');
+        }
+
+        function removeSelectedMediaFile(index) {
+            if (index >= 0 && index < selectedMediaFiles.length) {
+                selectedMediaFiles.splice(index, 1);
+                syncSelectedMediaFiles();
+            }
+        }
+
+        function mediaFileKey(file) {
+            return [file.name, file.size, file.type, file.lastModified].join('::');
+        }
+
+        function syncSelectedMediaFiles() {
+            const transfer = new DataTransfer();
+            selectedMediaFiles.forEach(file => transfer.items.add(file));
+            addComplaintFileInput.files = transfer.files;
+
+            if (selectedMediaFiles.length) {
+                addComplaintUploadArea.style.borderColor = 'var(--success-color)';
+                addComplaintUploadArea.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+                uploadText.innerHTML =
+                    `<strong>${selectedMediaFiles.length} file(s) selected</strong><br>Ready to upload`;
+            } else {
+                addComplaintFileInput.value = '';
+                addComplaintUploadArea.style.borderColor = '';
+                addComplaintUploadArea.style.backgroundColor = '';
+                uploadText.innerHTML = defaultUploadText;
+            }
+            renderMediaPreview(selectedMediaFiles);
+        }
+
+        function handleNewMediaFiles(newFiles) {
+            const existingKeys = new Set(selectedMediaFiles.map(mediaFileKey));
+            let rejectedForSize = false;
+
+            newFiles.forEach(file => {
+                if (file.size > maxMediaFileSize) {
+                    rejectedForSize = true;
+                    return;
+                }
+                const key = mediaFileKey(file);
+                if (!existingKeys.has(key) && selectedMediaFiles.length < maxMediaFiles) {
+                    selectedMediaFiles.push(file);
+                    existingKeys.add(key);
+                }
+            });
+
+            if (rejectedForSize) {
+                showToast(window.FabroI18n.gettext('Each media file must be 100 MB or smaller.'), 'error');
+            }
+            if (selectedMediaFiles.length >= maxMediaFiles && newFiles.some(file => !existingKeys.has(mediaFileKey(file)))) {
+                showToast(window.FabroI18n.interpolate(
+                    window.FabroI18n.gettext('A complaint can contain at most %(count)s media files.'),
+                    { count: maxMediaFiles }
+                ), 'error');
+            }
+            syncSelectedMediaFiles();
+        }
+
+        addComplaintFileInput.addEventListener('change', function() {
+            handleNewMediaFiles(Array.from(this.files));
+        });
+
+        pageScope.listen(window, 'paste', function(e) {
+            const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+            if (activeTag === 'textarea' || (activeTag === 'input' && document.activeElement.type !== 'file')) {
+                return;
+            }
+            const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+            if (!items) return;
+            const pastedFiles = [];
+            for (const item of items) {
+                if (item.kind === 'file' && (item.type.startsWith('image/') || item.type.startsWith('video/'))) {
+                    const file = item.getAsFile();
+                    if (file) pastedFiles.push(file);
+                }
+            }
+            if (pastedFiles.length) {
+                handleNewMediaFiles(pastedFiles);
+            }
+        });
+
+        const clearButton = document.getElementById('clearComplaintForm');
+        const serialNoInput = document.getElementById('id_serial_no');
+        const serialNoError = document.getElementById('serialNoError');
+
+        function validateSerialNo() {
+            if (!serialNoInput) return true;
+            const val = serialNoInput.value.trim();
+            if (!val) {
+                serialNoInput.classList.add('is-invalid');
+                if (serialNoError) {
+                    serialNoError.textContent = window.FabroI18n.gettext('Serial No is required.');
+                    serialNoError.style.display = 'block';
+                }
+                return false;
+            } else {
+                serialNoInput.value = val;
+                serialNoInput.classList.remove('is-invalid');
+                if (serialNoError) {
+                    serialNoError.textContent = '';
+                    serialNoError.style.display = 'none';
+                }
+                return true;
+            }
+        }
+
+        if (serialNoInput) {
+            serialNoInput.addEventListener('input', function() {
+                if (this.classList.contains('is-invalid')) {
+                    validateSerialNo();
+                }
+            });
+            serialNoInput.addEventListener('blur', function() {
+                this.value = this.value.trim();
+                validateSerialNo();
+            });
+        }
+
+        if (clearButton) {
+            clearButton.addEventListener('click', function() {
+                const selectedComplaintType = document.getElementById('id_complaint_type')?.value;
+                if (serialNoInput) {
+                    serialNoInput.classList.remove('is-invalid');
+                }
+                if (serialNoError) {
+                    serialNoError.textContent = '';
+                    serialNoError.style.display = 'none';
+                }
+                window.setTimeout(() => {
+                    syncComplaintTypeRecognition(selectedComplaintType);
+                    initDatePicker();
+                    if (addComplaintUploadArea) {
+                        addComplaintUploadArea.style.borderColor = '';
+                        addComplaintUploadArea.style.backgroundColor = '';
+                    }
+                    if (uploadText) {
+                        uploadText.innerHTML = defaultUploadText;
+                    }
+                    selectedMediaFiles = [];
+                    addComplaintFileInput.value = '';
+                    clearMediaPreview();
+                    ['id_model', 'id_sub_model', 'id_year'].forEach((id) => {
+                        const select = document.getElementById(id);
+                        if (select) {
+                            select.disabled = true;
+                        }
+                    });
+                    availableYearsCache = [];
+                    availableYearsController?.abort();
+                    resetSkuOptions();
+                    refreshSkuOptions();
+                }, 0);
+            });
+        }
+
+        // Form submission
+        const complaintForm = document.getElementById('complaint-form');
+        if (complaintForm) {
+            complaintForm.addEventListener('submit', function(e) {
+                if (!validateSerialNo()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    serialNoInput.focus();
+                    const loadingOverlay = document.getElementById('loadingOverlay');
+                    if (loadingOverlay) {
+                        loadingOverlay.style.display = 'none';
+                    }
+                    return false;
+                }
+                serialNoInput.value = serialNoInput.value.trim();
+                document.getElementById('loadingOverlay').style.display = 'flex';
+            });
+        }
+
+        // Initialize
+        window.fabroOnPageLoad(function() {
+            initDatePicker();
+            initComplaintTypeDock();
+
+            // If fields are pre-populated, enable them
+            if (document.getElementById('id_brand')?.value) {
+                document.getElementById('id_model').disabled = false;
+            }
+            if (document.getElementById('id_model')?.value) {
+                document.getElementById('id_sub_model').disabled = false;
+            }
+            if (document.getElementById('id_sub_model')?.value) {
+                document.getElementById('id_year').disabled = false;
+            }
+
+            refreshSkuOptions();
+
+            // Add active nav state
+            const addComplaintLink = document.querySelector('a[href="{% url 'add_complaint' %}"]');
+            if (addComplaintLink) {
+                addComplaintLink.classList.add('active');
+            }
+        });
+
+        if (typeof initDatePicker === 'function') window.initDatePicker = initDatePicker;
+        if (typeof formatDateDisplay === 'function') window.formatDateDisplay = formatDateDisplay;
+        if (typeof formatDateForSubmission === 'function') window.formatDateForSubmission = formatDateForSubmission;
+        if (typeof refreshComplaintTypeOptions === 'function') window.refreshComplaintTypeOptions = refreshComplaintTypeOptions;
+        if (typeof syncComplaintTypeRecognition === 'function') window.syncComplaintTypeRecognition = syncComplaintTypeRecognition;
+        if (typeof syncComplaintTypeStickyOffset === 'function') window.syncComplaintTypeStickyOffset = syncComplaintTypeStickyOffset;
+        if (typeof initComplaintTypeDock === 'function') window.initComplaintTypeDock = initComplaintTypeDock;
+        if (typeof loadDependentData === 'function') window.loadDependentData = loadDependentData;
+        if (typeof resetSkuOptions === 'function') window.resetSkuOptions = resetSkuOptions;
+        if (typeof refreshSkuOptions === 'function') window.refreshSkuOptions = refreshSkuOptions;
+        if (typeof clearDefaultComplaintDescription === 'function') window.clearDefaultComplaintDescription = clearDefaultComplaintDescription;
+        if (typeof clearMediaPreview === 'function') window.clearMediaPreview = clearMediaPreview;
+        if (typeof renderMediaPreview === 'function') window.renderMediaPreview = renderMediaPreview;
+        if (typeof removeSelectedMediaFile === 'function') window.removeSelectedMediaFile = removeSelectedMediaFile;
+        if (typeof mediaFileKey === 'function') window.mediaFileKey = mediaFileKey;
+        if (typeof syncSelectedMediaFiles === 'function') window.syncSelectedMediaFiles = syncSelectedMediaFiles;
+        if (typeof handleNewMediaFiles === 'function') window.handleNewMediaFiles = handleNewMediaFiles;
+        if (typeof validateSerialNo === 'function') window.validateSerialNo = validateSerialNo;
+    })();
+    </script>
+    <script src="{% static 'management/js/direct_media_upload.js' %}?v=20260913-guard1"></script>
+    </div>
+{% if not is_htmx_request %}
+</body>
+</html>
+{% endif %}

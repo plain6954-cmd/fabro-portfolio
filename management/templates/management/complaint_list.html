@@ -1,0 +1,1706 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}
+<template data-fabro-page-head>
+{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+{% endif %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% translate "Complaint List - Fabro Leather" %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/workflow.css' %}" rel="stylesheet" data-fabro-page-asset>
+    <link rel="stylesheet" href="{% static 'management/css/complaints.css' %}?v=20260923-responsive-search" data-fabro-page-asset>
+{% if is_htmx_request %}
+</template>
+{% else %}
+</head>
+<body>
+    {% include 'management/base.html' %}
+{% endif %}
+    <div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}"
+         data-complaint-filter-query="{{ pagination_querystring }}"
+         data-clear-column-filters-query="{{ clear_all_column_filters_querystring }}">
+    <div class="page-container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-list-alt"></i>
+                {% translate "Complaint Management" %}
+            </h1>
+            <div class="header-actions">
+                {% if can_create_complaint %}
+                <a href="{% url 'add_complaint' %}" class="btn btn-primary icon-btn" title="{% translate "Add Complaint" %}" aria-label="{% translate "Add Complaint" %}" {% activity_attrs 'complaint.create' %}>
+                    <i class="fas fa-plus"></i>
+                </a>
+                <a href="{% url 'export_complaints' %}?format=csv{% if request.GET %}&amp;{{ request.GET.urlencode }}{% endif %}" class="btn btn-success icon-btn" title="{% translate "Export CSV" %}" aria-label="{% translate "Export CSV" %}" {% activity_attrs 'complaint.export' %}>
+                    <i class="fas fa-download"></i>
+                </a>
+                {% endif %}
+                <form method="GET" class="header-search-form" id="header-search-form">
+                    <input type="hidden" name="search_by" id="header-search-by" value="{{ search_by|default:'complaint_id' }}">
+                    <input type="hidden" name="complaint_type" value="{{ selected_complaint_type }}">
+                    <input type="hidden" name="channel" value="{{ selected_channel }}">
+                    <input type="hidden" name="person" value="{{ selected_person }}">
+                    <input type="hidden" name="country" value="{{ selected_country }}">
+                    <input type="hidden" name="status" value="{{ selected_status }}">
+                    <input type="hidden" name="priority" value="{{ selected_priority }}">
+                    <input type="hidden" name="from_date" value="{{ from_date }}">
+                    <input type="hidden" name="to_date" value="{{ to_date }}">
+                    {% for param, value in active_column_filter_pairs %}
+                    <input type="hidden" name="{{ param }}" value="{{ value }}">
+                    {% endfor %}
+                    <div class="search-picker" id="search-picker">
+                        <i class="fas fa-search search-leading-icon"></i>
+                        <input type="text" name="search" id="header-search-input" placeholder="{% translate "Search..." %}"
+                               value="{{ search_query }}" class="header-search-input" autocomplete="off"
+                               aria-label="{% translate "Search complaints" %}" aria-describedby="search-options-title"
+                               aria-haspopup="listbox" aria-expanded="false">
+                        <button type="button" class="search-clear-button" id="header-search-clear" aria-label="{% translate "Clear search" %}" title="{% translate "Clear search" %}" hidden>
+                            <i class="fas fa-times" aria-hidden="true"></i>
+                        </button>
+                        <span class="search-field-label" id="search-field-label">{% translate "Complaint ID" %}</span>
+                        <div class="search-options" id="search-options">
+                            <p class="search-options-title" id="search-options-title">{% translate "Search this keyword in" %}</p>
+                            <div class="search-option-grid" role="listbox" aria-label="{% translate "Search field choices" %}">
+                                <button type="button" class="search-option" data-search-by="complaint_id" role="option">
+                                    <i class="fas fa-hashtag"></i>
+                                    {% translate "Complaint ID" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="complaint_type" role="option">
+                                    <i class="fas fa-layer-group"></i>
+                                    {% translate "Complaint Type" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="channel" role="option">
+                                    <i class="fas fa-bullhorn"></i>
+                                    {% translate "Channel" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="country" role="option">
+                                    <i class="fas fa-globe"></i>
+                                    {% translate "Country" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="reported_by" role="option">
+                                    <i class="fas fa-user"></i>
+                                    {% translate "Reported By" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="case_sub_category" role="option">
+                                    <i class="fas fa-tag"></i>
+                                    {% translate "Category" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="description" role="option">
+                                    <i class="fas fa-align-left"></i>
+                                    {% translate "Description" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="brand" role="option">
+                                    <i class="fas fa-car-side"></i>
+                                    {% translate "Brand" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="model" role="option">
+                                    <i class="fas fa-car"></i>
+                                    {% translate "Model" %}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary icon-btn" title="{% translate "Search" %}" aria-label="{% translate "Search complaints" %}">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button type="button" class="btn btn-danger icon-btn" id="filter-toggle"
+                            title="{% translate "Filters" %}" aria-label="{% translate "Toggle filters" %}" aria-expanded="false" aria-controls="advanced-filter-section" style="position: relative;">
+                        <i class="fas fa-filter"></i>
+                        <span class="mobile-filter-badge" id="mobileFilterBadge" style="display: none;"></span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="filter-section{% if selected_complaint_type or selected_channel or selected_person or selected_country or selected_status or selected_priority or from_date or to_date %} is-open{% endif %}" id="advanced-filter-section">
+            <h3 class="filter-title">
+                <i class="fas fa-filter"></i>
+                {% translate "Filters" %}
+            </h3>
+
+            <form method="GET" id="filter-form">
+                <input type="hidden" name="search" value="{{ search_query }}">
+                <input type="hidden" name="search_by" value="{{ search_by|default:'complaint_id' }}">
+                {% for param, value in active_column_filter_pairs %}
+                <input type="hidden" name="{{ param }}" value="{{ value }}">
+                {% endfor %}
+                <div class="filter-grid">
+                    <select name="complaint_type" class="filter-select">
+                        <option value="">{% translate "All Complaint Types" %}</option>
+                        {% for value, label in complaint_type_choices %}
+                            <option value="{{ value }}" {% if selected_complaint_type == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <select name="channel" class="filter-select">
+                        <option value="">{% translate "All Channels" %}</option>
+                        {% for channel in channels %}
+                            <option value="{{ channel.id }}" {% if selected_channel == channel.id|stringformat:"s" %}selected{% endif %}>
+                                {{ channel.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <select name="person" class="filter-select">
+                        <option value="">{% translate "All Reporters" %}</option>
+                        {% for person in persons %}
+                            <option value="{{ person.id }}" {% if selected_person == person.id|stringformat:"s" %}selected{% endif %}>
+                                {{ person.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <select name="country" class="filter-select">
+                        <option value="">{% translate "All Countries" %}</option>
+                        {% for country in countries %}
+                            <option value="{{ country.id }}" {% if selected_country == country.id|stringformat:"s" %}selected{% endif %}>
+                                {{ country.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <select name="status" class="filter-select">
+                        <option value="">{% translate "All Statuses" %}</option>
+                        {% for status in statuses %}
+                            <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <select name="priority" class="filter-select">
+                        <option value="">{% translate "All Priorities" %}</option>
+                        {% for priority in priorities %}
+                            <option value="{{ priority }}" {% if selected_priority == priority %}selected{% endif %}>{{ priority }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <input type="date" name="from_date" value="{{ from_date }}" class="filter-input">
+                    <input type="date" name="to_date" value="{{ to_date }}" class="filter-input">
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i>
+                        {% translate "Apply Filters" %}
+                    </button>
+                    <a href="{% url 'complaint_list' %}" class="btn btn-danger" {% activity_attrs 'complaint.view' %}>
+                        <i class="fas fa-times"></i>
+                        {% translate "Clear" %}
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-container">
+            {% if complaints %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th data-filter-col="1" data-filter-key="cf_complaint">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%;">
+                                    <span>{% translate "Date / ID" %}</span>
+                                    <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                        <span class="column-filter-clear" style="cursor: pointer; color: var(--primary-color); display: none; font-size: 0.75rem;" title="{% translate "Clear filter" %}"><i class="fas fa-times"></i></span>
+                                        <span class="column-filter-trigger" style="cursor: pointer; opacity: 0.6; font-size: 0.75rem;"><i class="fas fa-chevron-down"></i></span>
+                                    </div>
+                                </div>
+                            </th>
+                            <th data-filter-col="2" data-filter-key="cf_vehicle">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%;">
+                                    <span>{% translate "Vehicle" %}</span>
+                                    <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                        <span class="column-filter-clear" style="cursor: pointer; color: var(--primary-color); display: none; font-size: 0.75rem;" title="{% translate "Clear filter" %}"><i class="fas fa-times"></i></span>
+                                        <span class="column-filter-trigger" style="cursor: pointer; opacity: 0.6; font-size: 0.75rem;"><i class="fas fa-chevron-down"></i></span>
+                                    </div>
+                                </div>
+                            </th>
+                            <th data-filter-col="3" data-filter-key="cf_category">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%;">
+                                    <span>{% translate "Type & Material" %}</span>
+                                    <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                        <span class="column-filter-clear" style="cursor: pointer; color: var(--primary-color); display: none; font-size: 0.75rem;" title="{% translate "Clear filter" %}"><i class="fas fa-times"></i></span>
+                                        <span class="column-filter-trigger" style="cursor: pointer; opacity: 0.6; font-size: 0.75rem;"><i class="fas fa-chevron-down"></i></span>
+                                    </div>
+                                </div>
+                            </th>
+                            <th data-filter-col="4" data-filter-key="cf_reporter">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%;">
+                                    <span>{% translate "Reported & Source" %}</span>
+                                    <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                        <span class="column-filter-clear" style="cursor: pointer; color: var(--primary-color); display: none; font-size: 0.75rem;" title="{% translate "Clear filter" %}"><i class="fas fa-times"></i></span>
+                                        <span class="column-filter-trigger" style="cursor: pointer; opacity: 0.6; font-size: 0.75rem;"><i class="fas fa-chevron-down"></i></span>
+                                    </div>
+                                </div>
+                            </th>
+                            <th data-filter-col="5" data-filter-key="cf_priority">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%;">
+                                    <span>{% translate "Priority" %}</span>
+                                    <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                        <span class="column-filter-clear" style="cursor: pointer; color: var(--primary-color); display: none; font-size: 0.75rem;" title="{% translate "Clear filter" %}"><i class="fas fa-times"></i></span>
+                                        <span class="column-filter-trigger" style="cursor: pointer; opacity: 0.6; font-size: 0.75rem;"><i class="fas fa-chevron-down"></i></span>
+                                    </div>
+                                </div>
+                            </th>
+                            <th data-filter-col="6" data-filter-key="cf_workflow_status">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%;">
+                                    <span>{% translate "Status" %}</span>
+                                    <div style="display: flex; align-items: center; gap: 0.25rem;">
+                                        <span class="column-filter-clear" style="cursor: pointer; color: var(--primary-color); display: none; font-size: 0.75rem;" title="{% translate "Clear filter" %}"><i class="fas fa-times"></i></span>
+                                        <span class="column-filter-trigger" style="cursor: pointer; opacity: 0.6; font-size: 0.75rem;"><i class="fas fa-chevron-down"></i></span>
+                                    </div>
+                                </div>
+                            </th>
+                            <th class="actions-column">{% translate "Actions" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for complaint in complaints %}
+                        <tr class="complaint-info-row">
+                            <td class="serial-cell" style="vertical-align: middle;">
+                                <div class="serial-number-row">
+                                    <span class="serial-label-mobile">#</span>
+                                    <span class="serial-number">{{ forloop.counter }}</span>
+                                </div>
+                                <div class="card-workflow-mobile">
+                                    <div class="journey-column-inline">
+                                        <div class="journey-summary-inline">
+                                            <span class="journey-title-inline">{% translate "Complaint Journey" %}</span>
+                                        </div>
+                                        <div class="journey-track-inline" aria-label="Complaint journey: {{ complaint.get_workflow_status_display }}">
+                                            {% for step in complaint.journey_steps %}
+                                                <div class="journey-step-inline {{ step.state }}" title="{{ step.label }}">
+                                                    <span class="journey-dot" aria-hidden="true"></span>
+                                                    <span class="journey-label-inline">{{ step.label }}</span>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="id-date-cell" style="vertical-align: middle;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span class="complaint-id-badge">{{ complaint.complaint_id }}</span>
+                                    {% if complaint.media_count > 0 %}
+                                    <span class="media-indicator" title="{{ complaint.media_count }} media files">
+                                        <i class="fas fa-paperclip"></i>
+                                        {{ complaint.media_count }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                <span class="complaint-date-sub">{{ complaint.date|date:"d-M-y" }}</span>
+                            </td>
+                            <td class="vehicle-cell" style="vertical-align: middle;">
+                                <span class="vehicle-primary">{{ complaint.brand }} {{ complaint.model }}</span>
+                                <span class="vehicle-secondary">
+                                    Year: {% if complaint.year %}{{ complaint.year.year_start|stringformat:"s"|slice:"-2:" }}-{{ complaint.year.year_end|stringformat:"s"|slice:"-2:" }}{% else %}-{% endif %}
+                                    | Series: {{ complaint.series|default:"-" }}
+                                </span>
+                            </td>
+                            <td class="type-material-cell" style="vertical-align: middle;">
+                                <span class="type-primary">{{ complaint.case_sub_category|default:"-" }}</span>
+                                <span class="material-secondary">{% blocktranslate with material=complaint.material|default:"-" %}Material: {{ material }}{% endblocktranslate %}</span>
+                            </td>
+                            <td class="reporter-source-cell" style="vertical-align: middle;">
+                                <span class="reporter-primary">{% if complaint.created_by %}{{ complaint.created_by.username }}{% else %}{{ complaint.person.name|default:"-" }}{% endif %}</span>
+                                <span class="source-secondary">{{ complaint.country|default:"-" }} | {{ complaint.channel|default:"-" }}</span>
+                            </td>
+                            <td class="priority-cell" style="vertical-align: middle;">
+                                <span class="status-badge status-{{ complaint.priority|lower|cut:' ' }}">
+                                    {{ complaint.priority }}
+                                </span>
+                            </td>
+                            <td class="status-cell" style="vertical-align: middle;">
+                                <span class="status-badge status-{{ complaint.workflow_status|lower }}">
+                                    <span class="status-dot"></span>
+                                    {{ complaint.get_workflow_status_display }}
+                                </span>
+                            </td>
+                            <td class="actions-column" style="vertical-align: middle;">
+                                <div class="action-buttons">
+                                    <button class="action-btn view" onclick="openModal('{{ complaint.complaint_id }}')" title="{% translate "View Details" %}" aria-label="View complaint {{ complaint.complaint_id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button type="button" class="action-btn chat" onclick="toggleChatUserPopover(event, '{{ complaint.complaint_id }}')" title="Text about Complaint {{ complaint.complaint_id }}" aria-label="Text about complaint {{ complaint.complaint_id }}">
+                                        <i class="fas fa-comment-dots"></i>
+                                    </button>
+                                    {% if complaint.can_edit %}
+                                    <a href="{% url 'edit_complaint' complaint.complaint_id %}" class="action-btn edit" title="{% translate "Edit" %}" aria-label="Edit complaint {{ complaint.complaint_id }}" {% activity_attrs 'complaint.edit' %}>
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if complaint.can_factory_review %}
+                                    <a href="{% url 'factory_review_complaint' complaint.complaint_id %}" class="action-btn review" title="{% translate "Factory Review" %}" aria-label="Factory review complaint {{ complaint.complaint_id }}" {% activity_attrs 'workflow.factory_review' %}>
+                                        <i class="fas fa-industry"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if complaint.can_approve %}
+                                    <a href="{% url 'approval_review' complaint.current_approval.id %}" class="action-btn approve" title="{% translate "Submit Approval" %}" aria-label="Approve complaint {{ complaint.complaint_id }}" {% activity_attrs 'workflow.view' %}>
+                                        <i class="fas fa-clipboard-check"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if complaint.can_execute %}
+                                    <a href="{% url 'execute_complaint' complaint.complaint_id %}" class="action-btn execute" title="{% translate "Execute Approved Action" %}" aria-label="Execute complaint {{ complaint.complaint_id }}" {% activity_attrs 'complaint.view' %}>
+                                        <i class="fas fa-circle-check"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if complaint.can_delete %}
+                                    <form method="post" action="{% url 'delete_complaint' complaint.complaint_id %}" class="delete-complaint-form" {% activity_attrs 'complaint.delete' %}>
+                                        {% csrf_token %}
+                                        <button type="submit" class="action-btn delete" title="{% translate "Delete" %}" aria-label="Delete complaint {{ complaint.complaint_id }}"
+                                                onclick="return confirm(window.FabroI18n.gettext('Are you sure you want to delete this complaint?'));">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="complaint-workflow-row">
+                            <td colspan="8">
+                                <div class="journey-column-inline">
+                                    <div class="journey-summary-inline">
+                                        <span class="journey-title-inline">{% translate "Complaint Journey" %}</span>
+                                    </div>
+                                    <div class="journey-track-inline" aria-label="Complaint journey: {{ complaint.get_workflow_status_display }}">
+                                        {% for step in complaint.journey_steps %}
+                                            <div class="journey-step-inline {{ step.state }}" title="{{ step.label }}">
+                                                <span class="journey-dot" aria-hidden="true"></span>
+                                                <span class="journey-label-inline">{{ step.label }}</span>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Modal for each complaint -->
+                        <div id="modal-{{ complaint.complaint_id }}" class="modal complaint-modal">
+                            <article class="modal-content" aria-labelledby="modal-title-{{ complaint.complaint_id }}">
+                                <div class="modal-header">
+                                    <div class="modal-record-heading">
+                                        <span class="modal-record-kicker">{{ complaint.complaint_id }}</span>
+                                        <div class="modal-record-title-row">
+                                            <h2 id="modal-title-{{ complaint.complaint_id }}">{{ complaint.get_complaint_type_display }}</h2>
+                                            <span class="status-badge status-{{ complaint.status|lower|cut:' ' }}">{{ complaint.status }}</span>
+                                        </div>
+                                        <div class="modal-record-meta">
+                                            <span><i class="fas fa-calendar-alt"></i>{{ complaint.date|date:"d M Y" }}</span>
+                                            <span><i class="fas fa-flag"></i>{% blocktranslate with priority=complaint.priority %}{{ priority }} priority{% endblocktranslate %}</span>
+                                            <span><i class="fas fa-user"></i>{% if complaint.created_by %}{{ complaint.created_by.get_full_name|default:complaint.created_by.username }}{% else %}Unknown reporter{% endif %}</span>
+                                            {% if complaint.assigned_factory_executive %}
+                                                <span><i class="fas fa-industry"></i>{{ complaint.assigned_factory_executive.get_full_name|default:complaint.assigned_factory_executive.username }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <button type="button" class="close-btn" onclick="closeModal('{{ complaint.complaint_id }}')" aria-label="{% translate "Close complaint details" %}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <section class="modal-journey-panel" aria-label="{% translate "Complaint workflow journey" %}">
+                                        <div class="modal-journey-header">
+                                            <div>
+                                                <span class="modal-journey-kicker">
+                                                    <i class="fas fa-route"></i>
+                                                    {% translate "Workflow status" %}
+                                                </span>
+                                                <h3 class="modal-journey-heading">{{ complaint.get_workflow_status_display }}</h3>
+                                            </div>
+                                            <span class="modal-journey-status">{% blocktranslate with decided=complaint.approval_summary.decided total=complaint.approval_summary.total %}{{ decided }}/{{ total }} reviews{% endblocktranslate %}</span>
+                                        </div>
+                                        <div class="modal-journey-rail">
+                                            {% for step in complaint.journey_steps %}
+                                                <div class="modal-journey-step {{ step.state }}" title="{{ step.label }}">
+                                                    <span class="modal-journey-node" aria-hidden="true">
+                                                        {% if step.key == 'reported' %}
+                                                            <i class="fas fa-file-alt"></i>
+                                                        {% elif step.key == 'factory' %}
+                                                            <i class="fas fa-industry"></i>
+                                                        {% elif step.key == 'approval' %}
+                                                            <i class="fas fa-clipboard-check"></i>
+                                                        {% elif step.key == 'action' %}
+                                                            <i class="fas fa-tools"></i>
+                                                        {% elif step.key == 'verification' %}
+                                                            <i class="fas fa-user-check"></i>
+                                                        {% elif step.key == 'final' %}
+                                                            <i class="fas fa-box"></i>
+                                                        {% elif step.key == 'closed' %}
+                                                            <i class="fas fa-circle-check"></i>
+                                                        {% endif %}
+                                                    </span>
+                                                    <span class="modal-journey-copy">{{ step.label }}</span>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </section>
+
+                                    <div class="complaint-record-layout">
+                                        <div class="complaint-record-details">
+                                            <section class="record-section">
+                                                <h3 class="record-section-title">{% translate "Description" %}</h3>
+                                                <p class="record-description">{{ complaint.complaint_description|default:"No description provided." }}</p>
+                                            </section>
+
+                                            <section class="record-section">
+                                                <h3 class="record-section-title">{% translate "Complaint details" %}</h3>
+                                                <dl class="record-fields">
+                                                    <div class="record-field"><dt>{% translate "Complaint ID" %}</dt><dd>{{ complaint.complaint_id }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Complaint type" %}</dt><dd>{{ complaint.get_complaint_type_display }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Report status" %}</dt><dd>{{ complaint.status }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Priority" %}</dt><dd>{{ complaint.priority|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Report date" %}</dt><dd>{{ complaint.date|date:"d M Y" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Serial No" %}</dt><dd>{{ complaint.serial_no|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Batch No" %}</dt><dd>{{ complaint.batch_no|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Shipment/Order No" %}</dt><dd>{{ complaint.shipment_order_no|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Created by" %}</dt><dd>{% if complaint.created_by %}{{ complaint.created_by.get_full_name|default:complaint.created_by.username }}{% else %}-{% endif %}</dd></div>
+                                                </dl>
+                                            </section>
+
+                                            <section class="record-section">
+                                                <h3 class="record-section-title">{% translate "Product and source" %}</h3>
+                                                <dl class="record-fields">
+                                                    <div class="record-field"><dt>{% translate "Country" %}</dt><dd>{{ complaint.country|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Channel" %}</dt><dd>{{ complaint.channel|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Reported by" %}</dt><dd>{% if complaint.created_by %}{{ complaint.created_by.username }}{% else %}{{ complaint.person|default:"-" }}{% endif %}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Defect type" %}</dt><dd>{{ complaint.case_sub_category|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Brand" %}</dt><dd>{{ complaint.brand|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Model" %}</dt><dd>{{ complaint.model|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Submodel" %}</dt><dd>{{ complaint.sub_model|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Year" %}</dt><dd>{% if complaint.year %}{{ complaint.year.year_start }}–{{ complaint.year.year_end }}{% else %}-{% endif %}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Series" %}</dt><dd>{{ complaint.series|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Material" %}</dt><dd>{{ complaint.material|default:"-" }}</dd></div>
+                                                    <div class="record-field is-wide"><dt>{% translate "SKU" %}</dt><dd>{% if complaint.sku %}{{ complaint.sku.code }}{% if complaint.sku.description %} — {{ complaint.sku.description }}{% endif %}{% else %}-{% endif %}</dd></div>
+                                                </dl>
+                                            </section>
+
+                                            <section class="record-section">
+                                                <h3 class="record-section-title">{% translate "Factory response" %}</h3>
+                                                <dl class="record-fields">
+                                                    <div class="record-field"><dt>{% translate "Factory executive" %}</dt><dd>{% if complaint.assigned_factory_executive %}{{ complaint.assigned_factory_executive.get_full_name|default:complaint.assigned_factory_executive.username }}{% else %}-{% endif %}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Factory priority" %}</dt><dd>{{ complaint.get_factory_priority_display|default:"-" }}</dd></div>
+                                                    <div class="record-field is-wide"><dt>{% translate "Root cause" %}</dt><dd>{{ complaint.factory_reason|default:complaint.justification_from_factory|default:"-" }}</dd></div>
+                                                    <div class="record-field is-wide"><dt>{% translate "Action plan" %}</dt><dd>{{ complaint.factory_action_plan|default:complaint.action_from_factory|default:"-" }}</dd></div>
+                                                    <div class="record-field is-wide"><dt>{% translate "Execution notes" %}</dt><dd>{{ complaint.execution_notes|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "CAD updated date" %}</dt><dd>{% if complaint.cad_date %}{{ complaint.cad_date|date:"d M Y" }}{% else %}-{% endif %}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Container number" %}</dt><dd>{{ complaint.production_updates_container|default:"-" }}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Closed by" %}</dt><dd>{% if complaint.closed_by %}{{ complaint.closed_by.get_full_name|default:complaint.closed_by.username }}{% else %}-{% endif %}</dd></div>
+                                                    <div class="record-field"><dt>{% translate "Closed at" %}</dt><dd>{% if complaint.closed_at %}{{ complaint.closed_at|date:"d M Y, H:i" }}{% else %}-{% endif %}</dd></div>
+                                                </dl>
+                                            </section>
+
+                                    {% if complaint.approval_summary.total %}
+                                        <section class="record-section">
+                                        <h3 class="record-section-title">{% translate "Approval history" %}</h3>
+                                        <div class="progress-row">
+                                            <div class="progress-track">
+                                                <div class="progress-fill" style="width: {% widthratio complaint.approval_summary.decided complaint.approval_summary.total 100 %}%;"></div>
+                                            </div>
+                                            <span class="progress-copy">{% blocktranslate with decided=complaint.approval_summary.decided total=complaint.approval_summary.total %}Current round: {{ decided }}/{{ total }} reviewed{% endblocktranslate %}</span>
+                                        </div>
+                                        {% regroup complaint.approvals.all by approval_round as approval_rounds %}
+                                        {% for round in approval_rounds %}
+                                            <div class="approval-round-group">
+                                                <h4 class="approval-round-title">{% blocktranslate with number=round.grouper %}Round {{ number }}{% endblocktranslate %}</h4>
+                                                <div class="approval-rail">
+                                                    {% for approval in round.list %}
+                                                        <div class="approval-step {{ approval.status }}">
+                                                            <span class="approval-role">{{ approval.approver_role }}</span>
+                                                            <div class="approval-person">
+                                                                <strong>
+                                                                    {% if approval.approver_user %}
+                                                                        {{ approval.approver_user.get_full_name|default:approval.approver_user.username }}
+                                                                    {% else %}
+                                                                        Not configured
+                                                                    {% endif %}
+                                                                </strong>
+                                                                <span>
+                                                                    {% if approval.comment %}{{ approval.comment }}{% else %}Waiting for review.{% endif %}
+                                                                </span>
+                                                            </div>
+                                                            <span class="status-pill {{ approval.status }}">{{ approval.get_status_display }}</span>
+                                                        </div>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                        </section>
+                                    {% endif %}
+
+                                    {% if complaint.timeline_events.all %}
+                                        <section class="record-section">
+                                        <h3 class="record-section-title">{% translate "Activity" %}</h3>
+                                        <div class="timeline-list">
+                                            {% for event in complaint.timeline_events.all %}
+                                                <div class="timeline-entry">
+                                                    <span class="timeline-marker"></span>
+                                                    <div>
+                                                        <strong>{{ event.title }}</strong>
+                                                        <span>
+                                                            {{ event.created_at|date:"d M Y, H:i" }}
+                                                            {% if event.user %} - {{ event.user.get_full_name|default:event.user.username }}{% endif %}
+                                                        </span>
+                                                        {% if event.description %}<span>{{ event.description }}</span>{% endif %}
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                        </section>
+                                    {% endif %}
+                                        </div>
+
+                                        <aside class="complaint-media-pane" aria-label="{% translate "Complaint media" %}">
+                                            <div class="media-pane-header">
+                                                <h3>{% translate "Images and videos" %}</h3>
+                                                <span class="media-count">{% blocktranslate count media_count=complaint.media_count %}{{ media_count }} file{% plural %}{{ media_count }} files{% endblocktranslate %}</span>
+                                            </div>
+                                            {% if complaint.media_count > 0 %}
+                                        <div class="media-grid">
+                                            {% for media in complaint.media_files.all %}
+                                                {% if not media.is_available %}
+                                                    <div class="media-item"><span>{% translate "Unavailable" %}</span></div>
+                                                {% elif ".jpg" in media.file|lower or ".jpeg" in media.file|lower or ".png" in media.file|lower or ".webp" in media.file|lower or ".gif" in media.file|lower %}
+                                                    <div class="media-item" onclick="enlargeImage('{{ media.url|escapejs }}')">
+                                                        <img src="{{ media.url }}" class="media-thumbnail" alt="Media attached to complaint {{ complaint.complaint_id }}" loading="lazy" decoding="async" width="240" height="180">
+                                                    </div>
+                                                {% elif ".mp4" in media.file|lower or ".webm" in media.file|lower or ".mov" in media.file|lower %}
+                                                    <div class="media-item">
+                                                        <video class="media-thumbnail complaint-video" preload="none" playsinline
+                                                               data-src="{{ media.url }}" aria-label="Video attached to complaint {{ complaint.complaint_id }}"></video>
+                                                        <button type="button" class="video-play-button" onclick="playComplaintVideo(this)" aria-label="{% translate "Play attached video" %}">
+                                                            <i class="fas fa-play" aria-hidden="true"></i>
+                                                            <span>{% translate "Play video" %}</span>
+                                                        </button>
+                                                    </div>
+                                                {% else %}
+                                                    <a class="media-item" href="{{ media.url }}" target="_blank" rel="noopener">{% translate "Open attached file" %}</a>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                            {% else %}
+                                                <div class="media-empty">
+                                                    <i class="fas fa-photo-film"></i>
+                                                    <span>{% translate "No media attached" %}</span>
+                                                </div>
+                                            {% endif %}
+                                        </aside>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if page_obj and page_obj.has_other_pages %}
+                <div class="pagination-container">
+                    {% if page_obj.has_previous %}
+                        <a href="?page=1{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}" class="btn pagination-btn">&laquo; {% translate "First" %}</a>
+                        <a href="?page={{ page_obj.previous_page_number }}{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}" class="btn pagination-btn">{% translate "Prev" %}</a>
+                    {% endif %}
+
+                    <span class="pagination-copy">{% blocktranslate with page=page_obj.number pages=page_obj.paginator.num_pages %}Page {{ page }} of {{ pages }}{% endblocktranslate %}</span>
+
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}" class="btn pagination-btn">{% translate "Next" %}</a>
+                        <a href="?page={{ page_obj.paginator.num_pages }}{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}" class="btn pagination-btn">{% translate "Last" %} &raquo;</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-inbox"></i>
+                    </div>
+                    <h3>{% translate "No complaints found" %}</h3>
+                    <p>{% translate "Try adjusting your filters or add a new complaint to get started." %}</p>
+                    <a href="{% url 'add_complaint' %}" class="btn btn-primary" style="margin-top: 1rem;" {% activity_attrs 'complaint.create' %}>
+                        <i class="fas fa-plus"></i>
+                        {% translate "Add First Complaint" %}
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="modal">
+        <div class="modal-content" style="max-width: 90%; text-align: center;">
+            <div class="modal-header">
+                <h2 class="modal-title">{% translate "Image Preview" %}</h2>
+                <button class="close-btn" onclick="closeImageModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <img id="modalImage" style="max-width: 100%; max-height: 70vh; border-radius: 8px;">
+        </div>
+    </div>
+
+    <!-- Mobile Slide-Up Bottom Sheet for Complaints Filters (Pattern Master Style) -->
+    <div id="mobileFiltersSheetBackdrop" class="mobile-sheet-backdrop" onclick="closeMobileFiltersSheet()"></div>
+    <div id="mobileFiltersSheet" class="mobile-sheet-container" role="dialog" aria-modal="true" aria-labelledby="mobileFiltersSheetTitle" aria-hidden="true">
+        <div class="mobile-sheet-handle-bar" onclick="closeMobileFiltersSheet()">
+            <div class="mobile-sheet-handle"></div>
+        </div>
+
+        <div class="mobile-sheet-header">
+            <div class="mobile-sheet-title-wrap">
+                <h3 id="mobileFiltersSheetTitle" class="mobile-sheet-title">{% translate "Filter Complaints" %}</h3>
+                <span id="mobileFiltersSheetSubtitle" class="mobile-sheet-subtitle">{% translate "Select filters to refine complaint list" %}</span>
+            </div>
+            <button type="button" class="mobile-sheet-close-btn" onclick="closeMobileFiltersSheet()" aria-label="{% translate "Close" %}">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form method="GET" id="mobile-filter-form" action="{% url 'complaint_list' %}" style="display:flex; flex-direction:column; min-height:0; flex:1; overflow:hidden;" {% activity_attrs 'complaint.view' %}>
+            <input type="hidden" name="search" id="mfcSearchHidden" value="{{ search_query }}">
+            <input type="hidden" name="search_by" id="mfcSearchByHidden" value="{{ search_by|default:'complaint_id' }}">
+            {% for param, value in active_column_filter_pairs %}
+            <input type="hidden" name="{{ param }}" value="{{ value }}">
+            {% endfor %}
+
+            <div class="mobile-sheet-body">
+                <!-- Filter 1: Complaint Type -->
+                <div class="mobile-sheet-field">
+                    <label class="mobile-sheet-label" for="mfcComplaintType">{% translate "Complaint Type" %}</label>
+                    <select name="complaint_type" id="mfcComplaintType" class="mobile-sheet-select">
+                        <option value="">{% translate "All Complaint Types" %}</option>
+                        {% for value, label in complaint_type_choices %}
+                            <option value="{{ value }}" {% if selected_complaint_type == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filter 2: Channel -->
+                <div class="mobile-sheet-field">
+                    <label class="mobile-sheet-label" for="mfcChannel">{% translate "Channel" %}</label>
+                    <select name="channel" id="mfcChannel" class="mobile-sheet-select">
+                        <option value="">{% translate "All Channels" %}</option>
+                        {% for channel in channels %}
+                            <option value="{{ channel.id }}" {% if selected_channel == channel.id|stringformat:"s" %}selected{% endif %}>
+                                {{ channel.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filter 3: Reporter -->
+                <div class="mobile-sheet-field">
+                    <label class="mobile-sheet-label" for="mfcPerson">{% translate "Reported By" %}</label>
+                    <select name="person" id="mfcPerson" class="mobile-sheet-select">
+                        <option value="">{% translate "All Reporters" %}</option>
+                        {% for person in persons %}
+                            <option value="{{ person.id }}" {% if selected_person == person.id|stringformat:"s" %}selected{% endif %}>
+                                {{ person.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filter 4: Country -->
+                <div class="mobile-sheet-field">
+                    <label class="mobile-sheet-label" for="mfcCountry">{% translate "Country" %}</label>
+                    <select name="country" id="mfcCountry" class="mobile-sheet-select">
+                        <option value="">{% translate "All Countries" %}</option>
+                        {% for country in countries %}
+                            <option value="{{ country.id }}" {% if selected_country == country.id|stringformat:"s" %}selected{% endif %}>
+                                {{ country.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filter 5: Status -->
+                <div class="mobile-sheet-field">
+                    <label class="mobile-sheet-label" for="mfcStatus">{% translate "Status" %}</label>
+                    <select name="status" id="mfcStatus" class="mobile-sheet-select">
+                        <option value="">{% translate "All Statuses" %}</option>
+                        {% for status in statuses %}
+                            <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filter 6: Priority -->
+                <div class="mobile-sheet-field">
+                    <label class="mobile-sheet-label" for="mfcPriority">{% translate "Priority" %}</label>
+                    <select name="priority" id="mfcPriority" class="mobile-sheet-select">
+                        <option value="">{% translate "All Priorities" %}</option>
+                        {% for priority in priorities %}
+                            <option value="{{ priority }}" {% if selected_priority == priority %}selected{% endif %}>{{ priority }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filter 7 & 8: From Date & To Date -->
+                <div class="mobile-sheet-grid-2">
+                    <div class="mobile-sheet-field">
+                        <label class="mobile-sheet-label" for="mfcFromDate">{% translate "From Date" %}</label>
+                        <input type="date" name="from_date" id="mfcFromDate" value="{{ from_date }}" class="mobile-sheet-input">
+                    </div>
+                    <div class="mobile-sheet-field">
+                        <label class="mobile-sheet-label" for="mfcToDate">{% translate "To Date" %}</label>
+                        <input type="date" name="to_date" id="mfcToDate" value="{{ to_date }}" class="mobile-sheet-input">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Bottom Action Bar -->
+            <div class="mobile-sheet-footer">
+                <button type="button" class="mobile-sheet-btn cancel" id="mfResetBtn" onclick="clearMobileComplaintFilters()">
+                    <i class="fas fa-rotate-left"></i>
+                    <span>{% translate "Clear Filters" %}</span>
+                </button>
+                <button type="submit" class="mobile-sheet-btn submit" id="mfApplyBtn" onclick="applyMobileComplaintFilters(event)">
+                    <i class="fas fa-check"></i>
+                    <span>{% translate "Apply Filters" %}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {{ column_filter_config|json_script:"complaint-column-filter-config" }}
+    <script>
+    (() => {
+        const pageScope = window.fabroCreatePageScope();
+
+        // Modal functions
+        function resetComplaintVideo(video) {
+            if (!video) return;
+            video.pause();
+            video.removeAttribute('src');
+            video.removeAttribute('controls');
+            video.load();
+            const playButton = video.parentElement?.querySelector('.video-play-button');
+            if (playButton) playButton.hidden = false;
+        }
+
+        function releaseComplaintVideos(scope) {
+            scope?.querySelectorAll('.complaint-video').forEach(resetComplaintVideo);
+        }
+
+        async function playComplaintVideo(playButton) {
+            const video = playButton.parentElement?.querySelector('.complaint-video');
+            if (!video?.dataset.src) return;
+
+            document.querySelectorAll('.complaint-video').forEach((otherVideo) => {
+                if (otherVideo !== video) resetComplaintVideo(otherVideo);
+            });
+
+            if (!video.getAttribute('src')) {
+                video.src = video.dataset.src;
+                video.setAttribute('controls', '');
+                video.load();
+            }
+            playButton.hidden = true;
+            try {
+                await video.play();
+            } catch (error) {
+                playButton.hidden = false;
+                console.error('Unable to play complaint video:', error);
+            }
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById('modal-' + id);
+            if (modal && modal.parentElement !== document.body) {
+                document.body.appendChild(modal);
+            }
+            modal.classList.add('is-open');
+            modal.setAttribute('aria-modal', 'true');
+            document.body.style.overflow = 'hidden';
+            const closeButton = modal.querySelector('.close-btn');
+            if (closeButton) {
+                closeButton.focus({ preventScroll: true });
+            }
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById('modal-' + id);
+            releaseComplaintVideos(modal);
+            modal.classList.remove('is-open');
+            modal.removeAttribute('aria-modal');
+            document.body.style.overflow = 'auto';
+        }
+
+        function enlargeImage(src) {
+            const modal = document.getElementById("imageModal");
+            const img = document.getElementById("modalImage");
+            img.src = src;
+            modal.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeImageModal() {
+            document.getElementById("imageModal").classList.remove('is-open');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                releaseComplaintVideos(event.target);
+                event.target.classList.remove('is-open');
+                event.target.removeAttribute('aria-modal');
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        window.fabroOnPageLoad(function () {
+            window.__fabroComplaintPageController?.abort();
+            const complaintPageController = new AbortController();
+            const complaintPageSignal = complaintPageController.signal;
+            window.__fabroComplaintPageController = complaintPageController;
+
+            pageScope.listen(document, 'fabro:before-page-swap', function () {
+                complaintPageController.abort();
+            }, { once: true, signal: complaintPageSignal });
+
+            pageScope.listen(document, 'keydown', function(event) {
+                if (event.key === 'Escape') {
+                    if (typeof window.closeMobileFiltersSheet === 'function') {
+                        window.closeMobileFiltersSheet();
+                    }
+                    document.querySelectorAll('.modal.is-open').forEach((modal) => {
+                        releaseComplaintVideos(modal);
+                        modal.classList.remove('is-open');
+                        modal.removeAttribute('aria-modal');
+                    });
+                    document.querySelectorAll('.column-filter-dropdown').forEach((dropdown) => {
+                        dropdown.style.display = 'none';
+                    });
+                    document.querySelectorAll('.column-filter-trigger').forEach((trigger) => {
+                        trigger.setAttribute('aria-expanded', 'false');
+                    });
+                    document.body.style.overflow = 'auto';
+                }
+            }, { signal: complaintPageSignal });
+
+            // Add active nav state
+            const complaintListLink = document.querySelector('a[href="{% url 'complaint_list' %}"]');
+            if (complaintListLink) {
+                complaintListLink.classList.add('active');
+            }
+
+            const appliedComplaintFilters = {
+                complaint_type: "{{ selected_complaint_type|escapejs }}",
+                channel: "{{ selected_channel|escapejs }}",
+                person: "{{ selected_person|escapejs }}",
+                country: "{{ selected_country|escapejs }}",
+                status: "{{ selected_status|escapejs }}",
+                priority: "{{ selected_priority|escapejs }}",
+                from_date: "{{ from_date|escapejs }}",
+                to_date: "{{ to_date|escapejs }}"
+            };
+
+            function updateComplaintFilterBadge() {
+                const keys = Object.values(appliedComplaintFilters);
+                const activeCount = keys.filter(Boolean).length;
+                const badge = document.getElementById('mobileFilterBadge');
+                const toggle = document.getElementById('filter-toggle');
+                if (badge) {
+                    if (activeCount > 0) {
+                        badge.textContent = activeCount;
+                        badge.style.display = 'inline-flex';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                }
+                if (toggle) {
+                    toggle.classList.toggle('has-active-filters', activeCount > 0);
+                }
+            }
+
+            window.openMobileFiltersSheet = function() {
+                const sheet = document.getElementById('mobileFiltersSheet');
+                const backdrop = document.getElementById('mobileFiltersSheetBackdrop');
+                if (!sheet || !backdrop) return;
+
+                // Sync draft fields inside sheet to current applied values
+                const typeSel = document.getElementById('mfcComplaintType');
+                const chanSel = document.getElementById('mfcChannel');
+                const persSel = document.getElementById('mfcPerson');
+                const counSel = document.getElementById('mfcCountry');
+                const statSel = document.getElementById('mfcStatus');
+                const prioSel = document.getElementById('mfcPriority');
+                const fromInp = document.getElementById('mfcFromDate');
+                const toInp = document.getElementById('mfcToDate');
+
+                if (typeSel) typeSel.value = appliedComplaintFilters.complaint_type;
+                if (chanSel) chanSel.value = appliedComplaintFilters.channel;
+                if (persSel) persSel.value = appliedComplaintFilters.person;
+                if (counSel) counSel.value = appliedComplaintFilters.country;
+                if (statSel) statSel.value = appliedComplaintFilters.status;
+                if (prioSel) prioSel.value = appliedComplaintFilters.priority;
+                if (fromInp) fromInp.value = appliedComplaintFilters.from_date;
+                if (toInp) toInp.value = appliedComplaintFilters.to_date;
+
+                backdrop.classList.add('is-open');
+                sheet.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+                sheet.setAttribute('aria-hidden', 'false');
+            };
+
+            window.closeMobileFiltersSheet = function() {
+                const sheet = document.getElementById('mobileFiltersSheet');
+                const backdrop = document.getElementById('mobileFiltersSheetBackdrop');
+                if (sheet) {
+                    sheet.classList.remove('is-open');
+                    sheet.setAttribute('aria-hidden', 'true');
+                    sheet.style.transform = '';
+                }
+                if (backdrop) backdrop.classList.remove('is-open');
+                document.body.style.overflow = '';
+                const btn = document.getElementById('filter-toggle');
+                if (btn) btn.focus();
+            };
+
+            window.clearMobileComplaintFilters = function() {
+                const typeSel = document.getElementById('mfcComplaintType');
+                const chanSel = document.getElementById('mfcChannel');
+                const persSel = document.getElementById('mfcPerson');
+                const counSel = document.getElementById('mfcCountry');
+                const statSel = document.getElementById('mfcStatus');
+                const prioSel = document.getElementById('mfcPriority');
+                const fromInp = document.getElementById('mfcFromDate');
+                const toInp = document.getElementById('mfcToDate');
+
+                if (typeSel) typeSel.value = '';
+                if (chanSel) chanSel.value = '';
+                if (persSel) persSel.value = '';
+                if (counSel) counSel.value = '';
+                if (statSel) statSel.value = '';
+                if (prioSel) prioSel.value = '';
+                if (fromInp) fromInp.value = '';
+                if (toInp) toInp.value = '';
+
+                window.closeMobileFiltersSheet();
+
+                const searchInput = document.getElementById('header-search-input');
+                const searchByInput = document.getElementById('header-search-by');
+                const searchVal = searchInput ? searchInput.value.trim() : '';
+                const searchByVal = searchByInput ? searchByInput.value : '';
+
+                let targetUrl = "{% url 'complaint_list' %}";
+                if (searchVal) {
+                    const params = new URLSearchParams();
+                    params.set('search', searchVal);
+                    if (searchByVal) params.set('search_by', searchByVal);
+                    targetUrl += '?' + params.toString();
+                }
+                window.location.href = targetUrl;
+            };
+
+            window.applyMobileComplaintFilters = function(event) {
+                if (event) event.preventDefault();
+
+                const searchInput = document.getElementById('header-search-input');
+                const searchByInput = document.getElementById('header-search-by');
+                const mobileSearchHidden = document.getElementById('mfcSearchHidden');
+                const mobileSearchByHidden = document.getElementById('mfcSearchByHidden');
+                if (searchInput && mobileSearchHidden) mobileSearchHidden.value = searchInput.value;
+                if (searchByInput && mobileSearchByHidden) mobileSearchByHidden.value = searchByInput.value;
+
+                window.closeMobileFiltersSheet();
+
+                const form = document.getElementById('mobile-filter-form');
+                if (form) {
+                    form.submit();
+                }
+            };
+
+            // Touch drag-to-dismiss gesture support for mobile bottom sheet
+            const mobileSheet = document.getElementById('mobileFiltersSheet');
+            if (mobileSheet) {
+                let touchStartY = 0;
+                let touchCurrentY = 0;
+                mobileSheet.addEventListener('touchstart', function(e) {
+                    const body = mobileSheet.querySelector('.mobile-sheet-body');
+                    if (!body || body.scrollTop <= 0) {
+                        touchStartY = e.touches[0].clientY;
+                    } else {
+                        touchStartY = 0;
+                    }
+                }, { passive: true });
+                mobileSheet.addEventListener('touchmove', function(e) {
+                    if (!touchStartY) return;
+                    touchCurrentY = e.touches[0].clientY;
+                    const diff = touchCurrentY - touchStartY;
+                    if (diff > 0) {
+                        mobileSheet.style.transform = `translateY(${diff}px)`;
+                    }
+                }, { passive: true });
+                mobileSheet.addEventListener('touchend', function() {
+                    if (!touchStartY) return;
+                    const diff = touchCurrentY - touchStartY;
+                    mobileSheet.style.transform = '';
+                    if (diff > 90) {
+                        window.closeMobileFiltersSheet();
+                    }
+                    touchStartY = 0;
+                    touchCurrentY = 0;
+                }, { passive: true });
+            }
+
+            updateComplaintFilterBadge();
+
+            const filterToggle = document.getElementById('filter-toggle');
+            const filterSection = document.getElementById('advanced-filter-section');
+            if (filterToggle) {
+                filterToggle.setAttribute('aria-expanded', filterSection && filterSection.classList.contains('is-open') ? 'true' : 'false');
+                filterToggle.addEventListener('click', function () {
+                    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+                    if (isMobile) {
+                        window.openMobileFiltersSheet();
+                    } else if (filterSection) {
+                        const isOpen = filterSection.classList.toggle('is-open');
+                        filterToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    }
+                });
+            }
+
+            const searchForm = document.getElementById('header-search-form');
+            const searchPicker = document.getElementById('search-picker');
+            const searchInput = document.getElementById('header-search-input');
+            const searchClear = document.getElementById('header-search-clear');
+            const searchByInput = document.getElementById('header-search-by');
+            const searchLabel = document.getElementById('search-field-label');
+            const searchOptions = document.querySelectorAll('.search-option');
+            const searchLabels = {
+                complaint_id: window.FabroI18n.gettext('Complaint ID'),
+                complaint_type: window.FabroI18n.gettext('Complaint Type'),
+                channel: window.FabroI18n.gettext('Channel'),
+                country: window.FabroI18n.gettext('Country'),
+                reported_by: window.FabroI18n.gettext('Reported By'),
+                case_sub_category: window.FabroI18n.gettext('Category'),
+                description: window.FabroI18n.gettext('Description'),
+                brand: window.FabroI18n.gettext('Brand'),
+                model: window.FabroI18n.gettext('Model')
+            };
+
+            function refreshSearchChoice() {
+                if (!searchByInput || !searchLabel) return;
+                const selected = searchByInput.value || 'complaint_id';
+                searchLabel.textContent = searchLabels[selected] || window.FabroI18n.gettext('Complaint ID');
+                searchOptions.forEach((option) => {
+                    option.classList.toggle('is-active', option.dataset.searchBy === selected);
+                });
+            }
+
+            function setSuggestionsOpen(isOpen) {
+                if (!searchPicker || !searchInput) return;
+                const shouldOpen = isOpen && searchInput.value.trim().length > 0;
+                searchPicker.classList.toggle('is-suggesting', shouldOpen);
+                searchInput.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+            }
+
+            function refreshSearchClear() {
+                if (!searchInput || !searchClear) return;
+                searchClear.hidden = searchInput.value.length === 0;
+            }
+
+            refreshSearchChoice();
+            refreshSearchClear();
+
+            if (searchInput && searchPicker) {
+                searchInput.addEventListener('input', function () {
+                    refreshSearchClear();
+                    setSuggestionsOpen(true);
+                });
+                searchInput.addEventListener('focus', function () {
+                    setSuggestionsOpen(true);
+                });
+                searchInput.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') {
+                        setSuggestionsOpen(false);
+                    }
+                });
+            }
+
+            if (searchClear && searchInput && searchForm) {
+                searchClear.addEventListener('click', function () {
+                    const hadSubmittedSearch = searchInput.defaultValue.trim().length > 0;
+                    searchInput.value = '';
+                    refreshSearchClear();
+                    setSuggestionsOpen(false);
+                    if (hadSubmittedSearch) {
+                        searchForm.requestSubmit();
+                    } else {
+                        searchInput.focus();
+                    }
+                });
+            }
+
+            searchOptions.forEach((option) => {
+                option.addEventListener('click', function () {
+                    if (!searchByInput || !searchForm) return;
+                    searchByInput.value = option.dataset.searchBy;
+                    refreshSearchChoice();
+                    setSuggestionsOpen(false);
+                    if (searchInput && searchInput.value.trim()) {
+                        searchForm.submit();
+                    }
+                });
+            });
+
+            pageScope.listen(document, 'click', function (event) {
+                if (searchPicker && !searchPicker.contains(event.target)) {
+                    setSuggestionsOpen(false);
+                }
+            }, { signal: complaintPageSignal });
+
+            // Column menus submit validated server-side filters. They never hide
+            // rows locally, so pagination and filtering operate on one queryset.
+            const filterHeaders = document.querySelectorAll('th[data-filter-col]');
+            const configElement = document.getElementById('complaint-column-filter-config');
+            const filterConfigs = configElement ? JSON.parse(configElement.textContent) : [];
+            const configByParam = new Map(filterConfigs.map(config => [config.param, config]));
+            const appContent = document.getElementById('app-content');
+
+            function navigateWithColumnFilters(param, values) {
+                const query = appContent?.dataset.complaintFilterQuery || '';
+                const url = new URL(window.location.pathname + (query ? `?${query}` : ''), window.location.origin);
+                url.searchParams.delete('page');
+                url.searchParams.delete(param);
+                values.forEach(value => url.searchParams.append(param, value));
+                window.location.assign(url.pathname + url.search);
+            }
+
+            function navigateWithoutAllColumnFilters() {
+                const query = appContent?.dataset.clearColumnFiltersQuery || '';
+                window.location.assign(window.location.pathname + (query ? `?${query}` : ''));
+            }
+
+            filterHeaders.forEach(th => {
+                const param = th.dataset.filterKey;
+                const config = configByParam.get(param) || {options: [], selected: []};
+                const selectedValues = new Set(config.selected);
+                th.querySelector('.column-filter-dropdown')?.remove();
+
+                // Create dropdown element
+                const dropdown = document.createElement('div');
+                dropdown.className = 'column-filter-dropdown';
+                dropdown.style.cssText = 'display: none; position: absolute; left: 0; top: 100%; min-width: 220px; background: #1e1e20; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); z-index: 1000; padding: 0.75rem; text-align: left; font-weight: normal;';
+
+                if (document.body.classList.contains('light-mode')) {
+                    dropdown.style.background = '#ffffff';
+                    dropdown.style.borderColor = '#e2e8f0';
+                    dropdown.style.boxShadow = '0 8px 24px rgba(0,0,0,0.15)';
+                }
+
+                // Add text input for search
+                const searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.placeholder = window.FabroI18n.gettext('Search values...');
+                searchInput.className = 'column-filter-input';
+                searchInput.style.cssText = 'width: 100%; padding: 0.4rem 0.6rem; font-size: 0.8rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #fff; margin-bottom: 0.6rem; outline: none; box-sizing: border-box;';
+                if (document.body.classList.contains('light-mode')) {
+                    searchInput.style.background = '#f1f5f9';
+                    searchInput.style.borderColor = '#cbd5e1';
+                    searchInput.style.color = '#0f172a';
+                }
+
+                // Add action bar
+                const actionBar = document.createElement('div');
+                actionBar.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.4rem; font-size: 0.75rem; font-weight: 500;';
+                if (document.body.classList.contains('light-mode')) {
+                    actionBar.style.borderColor = 'rgba(0,0,0,0.1)';
+                }
+
+                const dropdownClearBtn = document.createElement('span');
+                dropdownClearBtn.className = 'clear-col-filter';
+                dropdownClearBtn.style.cssText = `cursor: pointer; color: var(--primary-color); font-weight: 600; display: ${selectedValues.size ? 'inline' : 'none'};`;
+                dropdownClearBtn.innerHTML = `<i class="fas fa-times"></i> ${window.FabroI18n.gettext('Clear')}`;
+
+                const clearAllBtn = document.createElement('span');
+                clearAllBtn.className = 'clear-all-col-filters';
+                clearAllBtn.style.cssText = 'cursor: pointer; color: var(--dark-text-secondary);';
+                if (document.body.classList.contains('light-mode')) {
+                    clearAllBtn.style.color = '#64748b';
+                }
+                clearAllBtn.innerHTML = `<i class="fas fa-filter-circle-xmark"></i> ${window.FabroI18n.gettext('Clear All')}`;
+
+                actionBar.appendChild(dropdownClearBtn);
+                actionBar.appendChild(clearAllBtn);
+
+                // Add values container
+                const valuesContainer = document.createElement('div');
+                valuesContainer.className = 'column-filter-values';
+                valuesContainer.style.cssText = 'max-height: 160px; overflow-y: auto; font-size: 0.825rem; color: #e2e8f0; display: flex; flex-direction: column; gap: 0.4rem;';
+                if (document.body.classList.contains('light-mode')) {
+                    valuesContainer.style.color = '#334155';
+                }
+
+                dropdown.appendChild(searchInput);
+                dropdown.appendChild(actionBar);
+                dropdown.appendChild(valuesContainer);
+                th.appendChild(dropdown);
+
+                function renderList(filterTerm = '') {
+                    valuesContainer.innerHTML = '';
+                    const term = filterTerm.toLowerCase();
+
+                    if (config.options.length === 0) {
+                        valuesContainer.innerHTML = `<div style="font-size: 0.75rem; color: var(--dark-text-secondary); text-align: center; padding: 0.5rem 0;">${window.FabroI18n.gettext('No values found')}</div>`;
+                        return;
+                    }
+
+                    let visibleMatches = 0;
+                    config.options.forEach(option => {
+                        if (term && !option.label.toLowerCase().includes(term)) return;
+
+                        visibleMatches += 1;
+
+                        const label = document.createElement('label');
+                        label.style.cssText = 'display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none; margin: 0; font-weight: normal;';
+
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.value = option.value;
+                        checkbox.checked = selectedValues.has(option.value);
+                        checkbox.style.cssText = 'cursor: pointer; width: 14px; height: 14px; margin: 0;';
+                        checkbox.addEventListener('change', function () {
+                            if (checkbox.checked) selectedValues.add(option.value);
+                            else selectedValues.delete(option.value);
+                            navigateWithColumnFilters(param, Array.from(selectedValues));
+                        });
+
+                        label.appendChild(checkbox);
+                        label.appendChild(document.createTextNode(option.label));
+                        valuesContainer.appendChild(label);
+                    });
+
+                    if (visibleMatches === 0) {
+                        valuesContainer.innerHTML = `<div style="font-size: 0.75rem; color: var(--dark-text-secondary); text-align: center; padding: 0.5rem 0;">${window.FabroI18n.gettext('No matching values')}</div>`;
+                    }
+                }
+
+                renderList();
+
+                // Search input event
+                searchInput.addEventListener('input', function() {
+                    renderList(this.value);
+                });
+
+                // Dropdown clear action handler
+                dropdownClearBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    navigateWithColumnFilters(param, []);
+                });
+
+                clearAllBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    navigateWithoutAllColumnFilters();
+                });
+
+                // Header level clear trigger
+                const clearBtn = th.querySelector('.column-filter-clear');
+                if (clearBtn) {
+                    clearBtn.setAttribute('role', 'button');
+                    clearBtn.setAttribute('tabindex', '0');
+                    clearBtn.setAttribute('aria-label', 'Clear this column filter');
+                    clearBtn.style.display = selectedValues.size ? 'inline-block' : 'none';
+                    clearBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        navigateWithColumnFilters(param, []);
+                    });
+                    clearBtn.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            clearBtn.click();
+                        }
+                    });
+                }
+
+                // Toggle dropdown on trigger click
+                const trigger = th.querySelector('.column-filter-trigger');
+                if (trigger) {
+                    trigger.setAttribute('role', 'button');
+                    trigger.setAttribute('tabindex', '0');
+                    trigger.setAttribute('aria-haspopup', 'menu');
+                    trigger.setAttribute('aria-expanded', 'false');
+                    trigger.setAttribute('aria-label', 'Filter this column');
+                    const triggerIcon = trigger.querySelector('i');
+                    if (selectedValues.size && triggerIcon) {
+                        triggerIcon.className = 'fas fa-filter';
+                        trigger.style.color = 'var(--primary-color)';
+                        trigger.style.opacity = '1';
+                    }
+
+                    const toggleDropdown = function(e) {
+                        e.stopPropagation();
+                        // Close other dropdowns
+                        document.querySelectorAll('.column-filter-dropdown').forEach(d => {
+                            if (d !== dropdown) {
+                                d.style.display = 'none';
+                                d.parentElement?.querySelector('.column-filter-trigger')?.setAttribute('aria-expanded', 'false');
+                            }
+                        });
+                        const isOpening = dropdown.style.display === 'none';
+                        dropdown.style.display = isOpening ? 'block' : 'none';
+                        trigger.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
+
+                        // Focus on search input when opening
+                        if (isOpening) {
+                            setTimeout(() => searchInput.focus(), 50);
+                        }
+                    };
+
+                    trigger.addEventListener('click', toggleDropdown);
+                    trigger.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleDropdown(e);
+                        }
+                    });
+                }
+            });
+
+            // Close dropdowns when clicking outside
+            pageScope.listen(document, 'click', function(e) {
+                if (!e.target.closest('.column-filter-dropdown') && !e.target.closest('.column-filter-trigger')) {
+                    document.querySelectorAll('.column-filter-dropdown').forEach(d => {
+                        d.style.display = 'none';
+                        d.parentElement?.querySelector('.column-filter-trigger')?.setAttribute('aria-expanded', 'false');
+                    });
+                }
+            }, { signal: complaintPageSignal });
+        });
+
+        if (typeof resetComplaintVideo === 'function') window.resetComplaintVideo = resetComplaintVideo;
+        if (typeof releaseComplaintVideos === 'function') window.releaseComplaintVideos = releaseComplaintVideos;
+        if (typeof playComplaintVideo === 'function') window.playComplaintVideo = playComplaintVideo;
+        if (typeof openModal === 'function') window.openModal = openModal;
+        if (typeof closeModal === 'function') window.closeModal = closeModal;
+        if (typeof enlargeImage === 'function') window.enlargeImage = enlargeImage;
+        if (typeof closeImageModal === 'function') window.closeImageModal = closeImageModal;
+    })();
+    </script>
+
+    <!-- Interactive Popover Window for Selecting Chat Recipient -->
+    <style>
+        .chat-popover-window {
+            position: absolute;
+            width: 320px;
+            background: rgba(24, 24, 27, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            z-index: 10000;
+            overflow: hidden;
+            animation: popoverFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes popoverFadeIn {
+            from { opacity: 0; transform: scale(0.94) translateY(-6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        body.light-mode .chat-popover-window {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+        }
+
+        .chat-popover-header {
+            padding: 0.85rem 1rem 0.65rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(18, 18, 20, 0.5);
+        }
+
+        body.light-mode .chat-popover-header {
+            border-bottom-color: #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .popover-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.25rem;
+        }
+
+        .popover-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--dark-text);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        body.light-mode .popover-title { color: #0f172a; }
+
+        .popover-close-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.2rem;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0 0.2rem;
+        }
+
+        .popover-close-btn:hover { color: #ffffff; }
+
+        .popover-context-tag {
+            font-size: 0.75rem;
+            color: #fca5a5;
+            margin-bottom: 0.5rem;
+        }
+
+        body.light-mode .popover-context-tag { color: #991b1b; }
+
+        .popover-search-box {
+            position: relative;
+        }
+
+        .popover-search-input {
+            width: 100%;
+            padding: 0.48rem 0.75rem 0.48rem 2.1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+            font-size: 0.8rem;
+            outline: none;
+        }
+
+        body.light-mode .popover-search-input {
+            background: #ffffff;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+
+        .popover-search-icon {
+            position: absolute;
+            left: 0.7rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 0.75rem;
+        }
+
+        .chat-popover-body {
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 0.4rem;
+        }
+
+        .popover-user-card {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: 10px;
+            color: inherit;
+            text-decoration: none;
+            transition: all 0.15s ease;
+            margin-bottom: 0.2rem;
+            cursor: pointer;
+        }
+
+        .popover-user-card:hover {
+            background: rgba(239, 68, 68, 0.14);
+        }
+
+        body.light-mode .popover-user-card:hover {
+            background: #fee2e2;
+        }
+
+        .popover-user-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .popover-user-name {
+            font-size: 0.84rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .popover-send-arrow {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            opacity: 0;
+            transition: all 0.15s ease;
+        }
+
+        .popover-user-card:hover .popover-send-arrow {
+            opacity: 1;
+            color: var(--primary-color);
+            transform: translateX(2px);
+        }
+    </style>
+
+    <div id="chat-popover-window" class="chat-popover-window" style="display: none;">
+        <div class="chat-popover-header">
+            <div class="popover-title-row">
+                <h4 class="popover-title">
+                    <i class="fas fa-comments" style="color: var(--primary-color);"></i> {% translate "Message Team Member" %}
+                </h4>
+                <button type="button" class="popover-close-btn" onclick="closeChatPopover()">×</button>
+            </div>
+            <div class="popover-context-tag">
+                {% translate "Complaint Context:" %} <strong id="popover-complaint-id-text">{% translate "PAT-26070001" %}</strong>
+            </div>
+            <div class="popover-search-box">
+                <i class="fas fa-search popover-search-icon"></i>
+                <input type="text" id="popover-search-input" class="popover-search-input" placeholder="{% translate "Search team member..." %}" autocomplete="off">
+            </div>
+        </div>
+        <div class="chat-popover-body" id="popover-user-list">
+            {% for tm in team_members_data %}
+                <div onclick="navigateToUserChat(event, '{{ tm.id }}')"
+                     class="popover-user-card"
+                     data-user-id="{{ tm.id }}"
+                     data-username="{{ tm.username|lower }}"
+                     data-role="{{ tm.role_label|lower }}">
+                    <div class="user-avatar-container">
+                        <div class="user-avatar avatar-{{ tm.role_code|default:'default' }}" style="width: 2.2rem; height: 2.2rem; font-size: 0.85rem;">
+                            {{ tm.username|first|upper }}
+                        </div>
+                    </div>
+                    <div class="popover-user-details">
+                        <div class="popover-user-name">
+                            {{ tm.username }}
+                            {% if tm.country_flag_url %}
+                                <img src="{{ tm.country_flag_url }}" style="width: 15px; height: 11px; border-radius: 2px;" alt="Flag">
+                            {% endif %}
+                        </div>
+                        <span class="user-role-pill" style="font-size: 0.65rem; padding: 0.08rem 0.38rem;">{{ tm.role_label }}</span>
+                    </div>
+                    <i class="fas fa-paper-plane popover-send-arrow"></i>
+                </div>
+            {% empty %}
+                <div style="padding: 1.5rem 1rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">
+                    {% translate "No active team members available." %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        const pageScope = window.fabroCreatePageScope();
+
+        var activePopoverComplaintId = '';
+
+        function toggleChatUserPopover(e, complaintId) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            const popover = document.getElementById('chat-popover-window');
+            if (!popover) return;
+
+            if (popover.style.display === 'block' && activePopoverComplaintId === complaintId) {
+                closeChatPopover();
+                return;
+            }
+
+            activePopoverComplaintId = complaintId;
+            const contextText = document.getElementById('popover-complaint-id-text');
+            if (contextText) contextText.textContent = complaintId;
+
+            popover.style.display = 'block';
+
+            // Calculate popover positioning relative to button
+            const btn = e ? e.currentTarget : null;
+            if (btn) {
+                const rect = btn.getBoundingClientRect();
+                const popoverWidth = 320;
+                const popoverHeight = popover.offsetHeight || 300;
+
+                let top = rect.bottom + window.scrollY + 6;
+                let left = rect.left + window.scrollX - (popoverWidth - rect.width);
+
+                if (left < 10) left = 10;
+                if (left + popoverWidth > window.innerWidth - 10) {
+                    left = window.innerWidth - popoverWidth - 10;
+                }
+
+                if (rect.bottom + popoverHeight > window.innerHeight && rect.top > popoverHeight) {
+                    top = rect.top + window.scrollY - popoverHeight - 6;
+                }
+
+                popover.style.top = top + 'px';
+                popover.style.left = left + 'px';
+            }
+
+            const searchInput = document.getElementById('popover-search-input');
+            if (searchInput) {
+                searchInput.value = '';
+                filterPopoverUsers();
+                setTimeout(() => searchInput.focus(), 50);
+            }
+        }
+
+        function closeChatPopover() {
+            const popover = document.getElementById('chat-popover-window');
+            if (popover) popover.style.display = 'none';
+            activePopoverComplaintId = '';
+        }
+
+        function navigateToUserChat(e, userId) {
+            if (e) e.preventDefault();
+            if (!userId || !activePopoverComplaintId) return;
+            window.location.href = `/chat/?user=${userId}&complaint=${activePopoverComplaintId}`;
+        }
+
+        function filterPopoverUsers() {
+            const q = (document.getElementById('popover-search-input')?.value || '').toLowerCase().trim();
+            document.querySelectorAll('.popover-user-card').forEach(card => {
+                const username = card.getAttribute('data-username') || '';
+                const role = card.getAttribute('data-role') || '';
+                if (username.includes(q) || role.includes(q)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        window.fabroOnPageLoad(() => {
+            const complaintPageSignal = window.__fabroComplaintPageController?.signal;
+            const popoverSearch = document.getElementById('popover-search-input');
+            if (popoverSearch) {
+                popoverSearch.addEventListener('input', filterPopoverUsers);
+            }
+
+            pageScope.listen(document, 'click', (e) => {
+                const popover = document.getElementById('chat-popover-window');
+                if (popover && popover.style.display === 'block' && !popover.contains(e.target) && !e.target.closest('.action-btn.chat')) {
+                    closeChatPopover();
+                }
+            }, complaintPageSignal ? { signal: complaintPageSignal } : undefined);
+        });
+
+        if (typeof toggleChatUserPopover === 'function') window.toggleChatUserPopover = toggleChatUserPopover;
+        if (typeof closeChatPopover === 'function') window.closeChatPopover = closeChatPopover;
+        if (typeof navigateToUserChat === 'function') window.navigateToUserChat = navigateToUserChat;
+        if (typeof filterPopoverUsers === 'function') window.filterPopoverUsers = filterPopoverUsers;
+    })();
+    </script>
+    </div>
+{% if not is_htmx_request %}
+</body>
+</html>
+{% endif %}

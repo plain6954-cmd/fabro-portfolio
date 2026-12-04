@@ -1,0 +1,180 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}<template data-fabro-page-head>{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+{% endif %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% blocktranslate with complaint_id=complaint.complaint_id %}Execute {{ complaint_id }} - Fabro Leather{% endblocktranslate %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/workflow.css' %}" rel="stylesheet" data-fabro-page-asset>
+{% if is_htmx_request %}</template>{% else %}
+</head>
+<body>
+    {% include 'management/base.html' %}
+{% endif %}
+
+    <div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}">
+    <main class="workflow-page">
+        <header class="workflow-header">
+            <div>
+                <h1 class="workflow-title"><i class="fas fa-flag-checkered"></i> {% translate "Approved Action Plan" %}</h1>
+                <p class="workflow-subtitle">{{ complaint.complaint_id }} | {{ complaint.get_complaint_type_display }}</p>
+            </div>
+            <a href="{% url 'complaint_list' %}" class="workflow-btn secondary" {% activity_attrs 'complaint.view' %}>
+                <i class="fas fa-arrow-left"></i> {% translate "All Complaints" %}
+            </a>
+        </header>
+
+        <section class="green-light" aria-live="polite">
+            <div class="green-light-icon"><i class="fas fa-check"></i></div>
+            <div class="green-light-copy">
+                <strong>{% if complaint.workflow_status == 'approved' %}Green Light | Ready to Go{% elif complaint.workflow_status == 'pending_final_update' %}Execution Verified | Final Update Unlocked{% elif complaint.workflow_status == 'awaiting_execution_verification' or complaint.workflow_status == 'execution_partially_verified' %}Execution Verification In Progress{% else %}Approved Action In Progress{% endif %}</strong>
+                <span>{% if complaint.workflow_status == 'pending_final_update' %}Every required member verified the execution. CAD and container updates are now available.{% elif complaint.workflow_status == 'awaiting_execution_verification' or complaint.workflow_status == 'execution_partially_verified' %}The original action-plan approvers are checking that execution matches the approved plan.{% else %}Every required member approved the factory action plan.{% endif %}</span>
+            </div>
+            {% if complaint.workflow_status == 'approved' %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="start">
+                    <button type="submit" class="workflow-btn success">
+                        <i class="fas fa-play"></i> {% translate "Proceed With Action Plan" %}
+                    </button>
+                </form>
+            {% endif %}
+        </section>
+
+        <div class="workflow-grid">
+            <div class="workflow-stack">
+                <section class="workflow-panel">
+                    <h2 class="workflow-section-title"><i class="fas fa-industry"></i> {% translate "Approved Factory Plan" %}</h2>
+                    <div class="detail-grid">
+                        <div class="detail-block">
+                            <span class="detail-label">{% translate "Country" %}</span>
+                            <span class="detail-value">{{ complaint.country|default:"-" }}</span>
+                        </div>
+                        <div class="detail-block">
+                            <span class="detail-label">{% translate "Assigned Executive" %}</span>
+                            <span class="detail-value">{{ complaint.assigned_factory_executive.username|default:"-" }}</span>
+                        </div>
+                        <div class="detail-block wide">
+                            <span class="detail-label">{% translate "Complaint" %}</span>
+                            <span class="detail-value">{{ complaint.complaint_description|default:"-" }}</span>
+                        </div>
+                        <div class="detail-block wide">
+                            <span class="detail-label">{% translate "Confirmed Reason" %}</span>
+                            <span class="detail-value">{{ complaint.factory_reason|default:"-" }}</span>
+                        </div>
+                        <div class="detail-block wide">
+                            <span class="detail-label">{% translate "Approved Action Plan" %}</span>
+                            <span class="detail-value">{{ complaint.factory_action_plan|default:"-" }}</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="workflow-panel">
+                    <h2 class="workflow-section-title"><i class="fas fa-route"></i> {% translate "Complaint Journey" %}</h2>
+                    <div class="timeline-list">
+                        {% for event in complaint.timeline_events.all %}
+                            <div class="timeline-entry">
+                                <span class="timeline-marker"></span>
+                                <div>
+                                    <strong>{{ event.title }}</strong>
+                                    <span>{{ event.description|default:"Workflow updated" }} | {{ event.created_at|date:"d M Y, H:i" }}{% if event.user %} | {{ event.user.username }}{% endif %}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
+
+            <aside class="workflow-stack">
+                <section class="workflow-panel">
+                    <h2 class="workflow-section-title"><i class="fas fa-users"></i> {% translate "Completed Approvals" %}</h2>
+                    <div class="approval-rail">
+                        {% for approval in approval_summary.approvals %}
+                            <div class="approval-step {{ approval.status }}">
+                                <div class="approval-role">{{ approval.approver_role }}</div>
+                                <div class="approval-person">
+                                    <strong>{% if approval.approver_user %}{{ approval.approver_user.username }}{% else %}Not configured{% endif %}</strong>
+                                    <span>{{ approval.comment|default:"Approved without comment"|truncatechars:80 }}</span>
+                                </div>
+                                <span class="status-pill {{ approval.status }}">{{ approval.get_status_display }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                {% if complaint.workflow_status == 'pending_final_update' %}
+                    <section class="workflow-panel">
+                        <h2 class="workflow-section-title"><i class="fas fa-box-check"></i> {% translate "Final Production Update" %}</h2>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="close">
+                            {{ form.non_field_errors }}
+                            <div class="workflow-form-group">
+                                {{ form.cad_date.label_tag }}
+                                {{ form.cad_date }}
+                                {{ form.cad_date.errors }}
+                            </div>
+                            {% if complaint.complaint_type != 'line' %}
+                                <div class="workflow-form-group">
+                                    {{ form.production_updates_container.label_tag }}
+                                    {{ form.production_updates_container }}
+                                    {{ form.production_updates_container.errors }}
+                                </div>
+                            {% else %}
+                                {{ form.production_updates_container }}
+                                <p class="workflow-subtitle" style="font-size: 0.78rem; margin-bottom: 1rem;">
+                                    {% translate "A production container number is not required for Factory Complaints." %}
+                                </p>
+                            {% endif %}
+                            <div class="workflow-actions">
+                                <button type="submit" class="workflow-btn success">
+                                    <i class="fas fa-check-circle"></i> {% translate "Save Updates And Close Case" %}
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+                {% elif complaint.workflow_status == 'action_in_progress' %}
+                    <section class="workflow-panel">
+                        <div class="empty-workflow">
+                            <i class="fas fa-clipboard-check"></i>
+                            <strong>{% translate "Submit completed execution for verification" %}</strong>
+                            <p>{% translate "The CAD and container fields unlock only after every original approver verifies the execution." %}</p>
+                            <form method="post" style="margin-top: 1rem;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="submit_verification">
+                                <button type="submit" class="workflow-btn success">
+                                    <i class="fas fa-paper-plane"></i> {% translate "Submit Execution For Verification" %}
+                                </button>
+                            </form>
+                        </div>
+                    </section>
+                {% elif complaint.workflow_status == 'awaiting_execution_verification' or complaint.workflow_status == 'execution_partially_verified' %}
+                    <section class="workflow-panel">
+                        <div class="empty-workflow">
+                            <i class="fas fa-user-check"></i>
+                            <strong>{% translate "Waiting for execution verification" %}</strong>
+                            <p>{% blocktranslate with approved=approval_summary.approved total=approval_summary.total %}{{ approved }} of {{ total }} required approvers have verified the execution.{% endblocktranslate %}</p>
+                        </div>
+                    </section>
+                {% else %}
+                    <section class="workflow-panel">
+                        <div class="empty-workflow">
+                            <i class="fas fa-play-circle"></i>
+                            <strong>{% translate "Ready for execution" %}</strong>
+                            <p>{% translate "Proceed with the approved action plan to unlock the final update fields." %}</p>
+                        </div>
+                    </section>
+                {% endif %}
+            </aside>
+        </div>
+    </main>
+    </div>
+{% if not is_htmx_request %}
+</body>
+</html>
+{% endif %}

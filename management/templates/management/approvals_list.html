@@ -1,0 +1,1466 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}
+<template data-fabro-page-head>
+{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+{% endif %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% translate "Approvals Workspace - Fabro Leather" %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/workflow.css' %}" rel="stylesheet" data-fabro-page-asset>
+    <link rel="stylesheet" href="{% static 'management/css/approvals.css' %}?v=20260912-compact5" data-fabro-page-asset>
+    {% if workspace_stage == 'designer' %}<link rel="stylesheet" href="{% static 'management/css/designer_approval_cards.css' %}?v=20261031-compact" data-fabro-page-asset>{% endif %}
+    <link rel="stylesheet" href="{% static 'management/css/measurements_redesign.css' %}?v=20261017" data-fabro-page-asset>
+    <style data-fabro-page-asset>
+        .workspace-subtitle-mobile { display: none; }
+        .filters-bottom-sheet-backdrop { display: none; }
+        #designReviewModalOverlay {
+            --design-select-bg: #111827;
+            --design-select-text: #f8fafc;
+            --design-select-placeholder: #cbd5e1;
+            --design-select-scheme: dark;
+        }
+        body.light-mode #designReviewModalOverlay {
+            --design-select-bg: #fff;
+            --design-select-text: #0f172a;
+            --design-select-placeholder: #475569;
+            --design-select-scheme: light;
+        }
+        #designReviewModalOverlay .decision-modal-content {
+            box-sizing: border-box;
+            max-height: calc(100dvh - 2rem);
+            overflow-y: auto;
+            color: #f8fafc;
+        }
+        body.light-mode #designReviewModalOverlay .decision-modal-content { color: #0f172a; }
+        #designReviewModalOverlay #modalDesignInfo { color: #cbd5e1; }
+        body.light-mode #designReviewModalOverlay #modalDesignInfo { color: #334155; }
+        #designReviewModalOverlay .design-role-options {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
+            border: 0;
+            padding: 0;
+            margin: 0 0 0.75rem;
+        }
+        #designReviewModalOverlay .design-role-options legend { font-size: 0.8rem; font-weight: 600; margin-bottom: 0.4rem; }
+        #designReviewModalOverlay .design-role-option {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            min-width: 0;
+            padding: 0.5rem;
+            border: 1px solid #64748b;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.82rem;
+        }
+        #designReviewModalOverlay .design-role-option:has(input:checked) { border-color: #34d399; background: #064e3b; color: #fff; }
+        #designReviewModalOverlay .design-role-option:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+        body.light-mode #designReviewModalOverlay .design-role-option:has(input:checked) { background: #d1fae5; color: #064e3b; }
+        #designReviewModalOverlay .design-role-option:focus-within { outline: 2px solid #34d399; outline-offset: 2px; }
+        #designReviewModalOverlay #designReviewRoleNotice { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 700; }
+        #designReviewModalOverlay #modalDesignChangeType {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 0.55rem;
+            margin-bottom: 0.75rem;
+            border: 1px solid #64748b;
+            border-radius: 6px;
+            background-color: var(--design-select-bg);
+            color: var(--design-select-text);
+            color-scheme: var(--design-select-scheme);
+            transition: none;
+        }
+        #designReviewModalOverlay #modalDesignChangeType:invalid,
+        #designReviewModalOverlay #modalDesignChangeType option[value=""] { color: var(--design-select-placeholder); }
+        #designReviewModalOverlay #modalDesignChangeType option { background-color: var(--design-select-bg); color: var(--design-select-text); }
+        #designReviewModalOverlay #modalDesignChangeType:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+        #designReviewModalOverlay #modalDesignSubmitBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+        @media (max-width: 420px) {
+            #designReviewModalOverlay .design-role-options { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .workspace-subtitle { display: none !important; }
+            .workspace-subtitle-desktop { display: none !important; }
+            .workspace-subtitle-mobile { display: none !important; }
+            .filters-bottom-sheet-backdrop { display: none; }
+            .filters-bottom-sheet-backdrop.is-open { display: flex !important; }
+            .workspace-top-bar {
+                padding: 8px 10px !important;
+                border-radius: 10px !important;
+                gap: 6px !important;
+            }
+            .workspace-title-icon {
+                width: 1.75rem !important;
+                height: 1.75rem !important;
+                font-size: 0.85rem !important;
+                border-radius: 6px !important;
+            }
+            .workspace-heading {
+                font-size: 1.05rem !important;
+                line-height: 1.2 !important;
+                margin: 0 !important;
+            }
+            .stage-selector-tabs .tab-btn {
+                min-height: 32px !important;
+                height: 32px !important;
+                font-size: 0.72rem !important;
+            }
+            .approval-state-tabs .tab-btn {
+                min-height: 30px !important;
+                height: 30px !important;
+                font-size: 0.72rem !important;
+            }
+            .search-picker,
+            .header-search-input,
+            .approvals-search-submit-btn {
+                min-height: 34px !important;
+                height: 34px !important;
+            }
+            .mobile-filters-trigger {
+                min-height: 34px !important;
+                height: 34px !important;
+                min-width: 34px !important;
+                width: 34px !important;
+                padding: 0 !important;
+                position: relative !important;
+            }
+        }
+        @media (min-width: 769px) {
+            .filters-bottom-sheet-backdrop,
+            .filters-bottom-sheet,
+            .filters-sheet-body,
+            .filter-field-group { display: contents !important; }
+            .filters-sheet-header,
+            .filters-sheet-footer,
+            .filter-field-label,
+            .mobile-filters-trigger { display: none !important; }
+            .workspace-subtitle-mobile { display: none !important; }
+            .workspace-subtitle-desktop { display: inline !important; }
+        }
+    </style>
+{% if is_htmx_request %}
+</template>
+{% else %}
+</head>
+<body>
+    {% include 'management/base.html' %}
+{% endif %}
+
+    <div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}">
+    <div class="approvals-workspace-wrapper">
+        <!-- TOP SUMMARY & WORKSPACE CONTROL BAR -->
+        <div class="workspace-top-bar">
+            <div class="workspace-header-row">
+                <div class="workspace-title-group">
+                    <div class="workspace-title-icon">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <div>
+                        <h1 class="workspace-heading">
+                            {% translate "Approvals Workspace" %}
+                        </h1>
+                        <p class="workspace-subtitle">
+                            <span class="workspace-subtitle-desktop">
+                                {% if workspace_stage == 'verification' %}{% translate "Post-execution verification matrix" %}{% elif workspace_stage == 'designer' %}{% translate "3D Pattern design upload approval tracker" %}{% elif workspace_stage == 'colors' %}{% translate "New Color approval matrix" %}{% else %}{% translate "Pre-execution action plan approval matrix" %}{% endif %} &amp; {% translate "reviewer tracker" %} •
+                                <strong>{{ workflow_role_label }}</strong>
+                                {% if workflow_profile.country %}({{ workflow_profile.country.name }}){% endif %}
+                            </span>
+                            <span class="workspace-subtitle-mobile">
+                                {% if workspace_stage == 'verification' %}{% translate "Post-execution verification tracker" %}{% elif workspace_stage == 'designer' %}{% translate "3D Design approval tracker" %}{% elif workspace_stage == 'colors' %}{% translate "New Color approval tracker" %}{% else %}{% translate "Pre-execution approval tracker" %}{% endif %} · {{ workflow_role_label }}{% if workflow_profile.country %} ({{ workflow_profile.country.name }}){% endif %}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- KPI METRICS SUMMARY -->
+                {% if workspace_stage == 'colors' %}
+                <div class="kpi-row">
+                    <a href="?stage=colors&status=active" class="kpi-chip {% if status_filter == 'active' %}urgent{% endif %}">
+                        <i class="fas fa-bolt"></i> {% translate "Active In Review" %}
+                        <span class="kpi-count">{{ total_active_count }}</span>
+                    </a>
+                    {% if my_pending_count > 0 %}
+                    <a href="?stage=colors&status=my_pending" class="kpi-chip urgent" style="animation: pulse 2s infinite;">
+                        <i class="fas fa-hourglass-half"></i> {% translate "Waiting My Vote" %}
+                        <span class="kpi-count">{{ my_pending_count }}</span>
+                    </a>
+                    {% endif %}
+                    <a href="?stage=colors&status=partially_approved" class="kpi-chip {% if status_filter == 'partially_approved' %}urgent{% endif %}">
+                        <i class="fas fa-tasks"></i> {% translate "Partially Approved" %}
+                        <span class="kpi-count">{{ partially_approved_count }}</span>
+                    </a>
+                    {% if rejection_count > 0 %}
+                    <a href="?stage=colors&status=rejected" class="kpi-chip {% if status_filter == 'rejected' %}urgent{% endif %}" style="background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.4); color: #fda4af;">
+                        <i class="fas fa-times-circle"></i> {% translate "Rejected" %}
+                        <span class="kpi-count" style="background: #f43f5e; color: #fff;">{{ rejection_count }}</span>
+                    </a>
+                    {% endif %}
+                    {% if approved_count > 0 %}
+                    <a href="?stage=colors&status=approved" class="kpi-chip {% if status_filter == 'approved' %}urgent{% endif %}" style="color: #86efac;">
+                        <i class="fas fa-check-circle"></i> {% translate "Approved" %}
+                        <span class="kpi-count" style="background: #22c55e; color: #fff;">{{ approved_count }}</span>
+                    </a>
+                    {% endif %}
+                </div>
+                {% elif workspace_stage == 'designer' %}
+                <div class="kpi-row">
+                    <a href="?stage=designer&status=active" class="kpi-chip {% if status_filter == 'active' %}urgent{% endif %}">
+                        <i class="fas fa-bolt"></i> {% translate "Active In Review" %}
+                        <span class="kpi-count">{{ total_active_count }}</span>
+                    </a>
+                    {% if my_pending_count > 0 %}
+                    <a href="?stage=designer&status=my_pending" class="kpi-chip urgent" style="animation: pulse 2s infinite;">
+                        <i class="fas fa-hourglass-half"></i> {% translate "Waiting My Vote" %}
+                        <span class="kpi-count">{{ my_pending_count }}</span>
+                    </a>
+                    {% endif %}
+                    <a href="?stage=designer&status=partially_approved" class="kpi-chip {% if status_filter == 'partially_approved' %}urgent{% endif %}">
+                        <i class="fas fa-tasks"></i> {% translate "Partially Approved" %}
+                        <span class="kpi-count">{{ partially_approved_count }}</span>
+                    </a>
+                    {% if rejection_count > 0 %}
+                    <a href="?stage=designer&status=rejected" class="kpi-chip {% if status_filter == 'rejected' %}urgent{% endif %}" style="background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.4); color: #fda4af;">
+                        <i class="fas fa-exclamation-triangle"></i> {% translate "Changes Required" %}
+                        <span class="kpi-count" style="background: #f43f5e; color: #fff;">{{ rejection_count }}</span>
+                    </a>
+                    {% endif %}
+                    {% if approved_count > 0 %}
+                    <a href="?stage=designer&status=approved" class="kpi-chip {% if status_filter == 'approved' %}urgent{% endif %}" style="color: #86efac;">
+                        <i class="fas fa-check-circle"></i> {% translate "Approved" %}
+                        <span class="kpi-count" style="background: #22c55e; color: #fff;">{{ approved_count }}</span>
+                    </a>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="kpi-row">
+                    <a href="?stage={{ workspace_stage }}&status=active" class="kpi-chip {% if status_filter == 'active' %}urgent{% endif %}">
+                        <i class="fas fa-bolt"></i> {% translate "Active In Review" %}
+                        <span class="kpi-count">{{ total_active_count }}</span>
+                    </a>
+                    {% if my_pending_count > 0 %}
+                    <a href="?stage={{ workspace_stage }}&status=my_pending" class="kpi-chip urgent" style="animation: pulse 2s infinite;">
+                        <i class="fas fa-hourglass-half"></i> {% translate "Waiting My Vote" %}
+                        <span class="kpi-count">{{ my_pending_count }}</span>
+                    </a>
+                    {% endif %}
+                    <a href="?stage={{ workspace_stage }}&status=partially_approved" class="kpi-chip {% if status_filter == 'partially_approved' %}urgent{% endif %}">
+                        <i class="fas fa-tasks"></i> {% if workspace_stage == 'verification' %}{% translate "Partially Verified" %}{% else %}{% translate "Partially Approved" %}{% endif %}
+                        <span class="kpi-count">{{ partially_approved_count }}</span>
+                    </a>
+                    {% if reconsideration_count > 0 %}
+                    <a href="?stage={{ workspace_stage }}&status=reconsideration" class="kpi-chip {% if status_filter == 'reconsideration' %}urgent{% endif %}" style="background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.4); color: #fda4af;">
+                        <i class="fas fa-sync-alt"></i> {% translate "Reconsiderations" %}
+                        <span class="kpi-count" style="background: #f43f5e; color: #fff;">{{ reconsideration_count }}</span>
+                    </a>
+                    {% endif %}
+                    {% if top_priority_count > 0 %}
+                    <a href="?stage={{ workspace_stage }}&priority=top" class="kpi-chip" style="color: #fca5a5;">
+                        <i class="fas fa-exclamation-triangle"></i> {% translate "Top Priority" %}
+                        <span class="kpi-count" style="background: #ef4444; color: #fff;">{{ top_priority_count }}</span>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="filter-tabs stage-selector-tabs" role="navigation" aria-label="{% translate "Approval stage workspace" %}">
+                {% if not is_designer_freelancer %}
+                <a href="?stage=plan&status=active" class="tab-btn {% if workspace_stage == 'plan' %}active{% endif %}">
+                    <i class="fas fa-clipboard-list"></i> {% translate "Before Execution" %}
+                </a>
+                <a href="?stage=verification&status=active" class="tab-btn {% if workspace_stage == 'verification' %}active{% endif %}">
+                    <i class="fas fa-clipboard-check"></i> {% translate "Verify Execution" %}
+                </a>
+                {% endif %}
+                {% if can_access_designer_stage %}
+                <a href="?stage=designer&status={% if is_designer_freelancer %}all{% else %}active{% endif %}" class="tab-btn {% if workspace_stage == 'designer' %}active{% endif %}">
+                    <i class="fas fa-drafting-compass"></i> {% translate "Designer Uploads" %}
+                </a>
+                {% endif %}
+                {% if can_access_color_stage and not is_designer_freelancer %}
+                <a href="?stage=colors&status=active" class="tab-btn {% if workspace_stage == 'colors' %}active{% endif %}">
+                    <i class="fas fa-palette"></i> {% translate "New Color Approvals" %}
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- CONTROLS & FILTER TABS -->
+            <div class="filter-controls-row">
+                {% if workspace_stage == 'colors' %}
+                <div class="filter-tabs approval-state-tabs">
+                    <a href="?stage=colors&status=active{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'active' %}active{% endif %}">
+                        <i class="fas fa-hourglass-half"></i> {% translate "Active Pending" %}
+                    </a>
+                    <a href="?stage=colors&status=my_pending{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'my_pending' %}active{% endif %}">
+                        <i class="fas fa-user-clock"></i> {% translate "My Pending Reviews" %} {% if my_pending_count %}({{ my_pending_count }}){% endif %}
+                    </a>
+                    <a href="?stage=colors&status=partially_approved{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'partially_approved' %}active{% endif %}">
+                        <i class="fas fa-tasks"></i> {% translate "Partially Approved" %}
+                    </a>
+                    <a href="?stage=colors&status=rejected{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'rejected' %}active{% endif %}">
+                        <i class="fas fa-times-circle"></i> {% translate "Rejected" %}
+                    </a>
+                    <a href="?stage=colors&status=approved{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'approved' %}active{% endif %}">
+                        <i class="fas fa-check-circle"></i> {% translate "Approved" %}
+                    </a>
+                    <a href="?stage=colors&status=all{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'all' %}active{% endif %}">
+                        <i class="fas fa-list-alt"></i> {% translate "All History" %}
+                    </a>
+                </div>
+                {% elif workspace_stage == 'designer' %}
+                <div class="filter-tabs approval-state-tabs">
+                    <a href="?stage=designer&status=active{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'active' %}active{% endif %}">
+                        <i class="fas fa-hourglass-half"></i> {% translate "Active Pending" %}
+                    </a>
+                    {% if not is_designer_freelancer %}<a href="?stage=designer&status=my_pending{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'my_pending' %}active{% endif %}">
+                        <i class="fas fa-user-clock"></i> {% translate "My Pending Reviews" %} {% if my_pending_count %}({{ my_pending_count }}){% endif %}
+                    </a>{% endif %}
+                    <a href="?stage=designer&status=partially_approved{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'partially_approved' %}active{% endif %}">
+                        <i class="fas fa-check-circle"></i> {% translate "Partially Approved" %}
+                    </a>
+                    <a href="?stage=designer&status=rejected{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'rejected' %}active{% endif %}">
+                        <i class="fas fa-redo-alt"></i> {% translate "Changes Required" %}
+                    </a>
+                    <a href="?stage=designer&status=approved{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'approved' %}active{% endif %}">
+                        <i class="fas fa-thumbs-up"></i> {% translate "Approved" %}
+                    </a>
+                    <a href="?stage=designer&status=all{% if search_query %}&search={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'all' %}active{% endif %}">
+                        <i class="fas fa-list-alt"></i> {% translate "All History" %}
+                    </a>
+                </div>
+                {% else %}
+                <div class="filter-tabs approval-state-tabs">
+                    <a href="?stage={{ workspace_stage }}&status=active{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_priority %}&priority={{ selected_priority }}{% endif %}" class="tab-btn {% if status_filter == 'active' %}active{% endif %}">
+                        <i class="fas fa-hourglass-half"></i> {% translate "Active Pending" %}
+                    </a>
+                    {% if is_workflow_approver %}
+                    <a href="?stage={{ workspace_stage }}&status=my_pending{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_priority %}&priority={{ selected_priority }}{% endif %}" class="tab-btn {% if status_filter == 'my_pending' %}active{% endif %}">
+                        <i class="fas fa-user-clock"></i> {% translate "My Pending Reviews" %} {% if my_pending_count %}({{ my_pending_count }}){% endif %}
+                    </a>
+                    {% endif %}
+                    <a href="?stage={{ workspace_stage }}&status=partially_approved{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_priority %}&priority={{ selected_priority }}{% endif %}" class="tab-btn {% if status_filter == 'partially_approved' %}active{% endif %}">
+                        <i class="fas fa-check-circle"></i> {% if workspace_stage == 'verification' %}{% translate "Partially Verified" %}{% else %}{% translate "Partially Approved" %}{% endif %}
+                    </a>
+                    {% if workspace_stage == 'plan' %}
+                    <a href="?status=reconsideration{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_priority %}&priority={{ selected_priority }}{% endif %}" class="tab-btn {% if status_filter == 'reconsideration' %}active{% endif %}">
+                        <i class="fas fa-redo-alt"></i> {% translate "Reconsideration Rounds" %}
+                    </a>
+                    {% endif %}
+                    <a href="?stage={{ workspace_stage }}&status=approved{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_priority %}&priority={{ selected_priority }}{% endif %}" class="tab-btn {% if status_filter == 'approved' %}active{% endif %}">
+                        <i class="fas fa-thumbs-up"></i> {% if workspace_stage == 'verification' %}{% translate "Verified" %}{% else %}{% translate "Approved & Executing" %}{% endif %}
+                    </a>
+                    <a href="?stage={{ workspace_stage }}&status=all{% if search_query %}&search={{ search_query }}{% endif %}{% if selected_priority %}&priority={{ selected_priority }}{% endif %}" class="tab-btn {% if status_filter == 'all' %}active{% endif %}">
+                        <i class="fas fa-list-alt"></i> {% translate "All History" %}
+                    </a>
+                </div>
+                {% endif %}
+
+                <form method="get" class="search-and-filters" id="approvals-search-form">
+                    <input type="hidden" name="stage" value="{{ workspace_stage }}">
+                    <input type="hidden" name="status" value="{{ status_filter }}">
+                    <input type="hidden" name="search_by" id="approvals-search-by" value="{{ search_by|default:'all' }}">
+                    <div class="search-picker" id="approvals-search-picker">
+                        <i class="fas fa-search search-leading-icon"></i>
+                        <input type="text" name="search" id="approvals-search-input" placeholder="{% translate "Search approvals..." %}"
+                               value="{{ search_query }}" class="header-search-input" autocomplete="off"
+                               aria-label="{% translate "Search approvals" %}" aria-describedby="approvals-search-options-title"
+                               aria-haspopup="listbox" aria-expanded="false">
+                        {% if workspace_stage != 'colors' and workspace_stage != 'designer' %}
+                        <span class="search-field-label" id="approvals-search-field-label">{% translate "All Fields" %}</span>
+                        <div class="search-options" id="approvals-search-options">
+                            <p class="search-options-title" id="approvals-search-options-title">{% translate "Search this keyword in" %}</p>
+                            <div class="search-option-grid" role="listbox" aria-label="{% translate "Search field choices" %}">
+                                <button type="button" class="search-option" data-search-by="complaint_id" role="option">
+                                    <i class="fas fa-hashtag"></i>
+                                    {% translate "Complaint ID" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="complaint_type" role="option">
+                                    <i class="fas fa-tag"></i>
+                                    {% translate "Complaint Type" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="priority" role="option">
+                                    <i class="fas fa-flag"></i>
+                                    {% translate "Priority" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="country" role="option">
+                                    <i class="fas fa-globe"></i>
+                                    {% translate "Country" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="channel" role="option">
+                                    <i class="fas fa-code-branch"></i>
+                                    {% translate "Channel" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="vehicle" role="option">
+                                    <i class="fas fa-car"></i>
+                                    {% translate "Brand / Model" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="factory_reason" role="option">
+                                    <i class="fas fa-comment-dots"></i>
+                                    {% translate "Factory Reason" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="factory_action_plan" role="option">
+                                    <i class="fas fa-tasks"></i>
+                                    {% translate "Action Plan" %}
+                                </button>
+                                <button type="button" class="search-option" data-search-by="all" role="option">
+                                    <i class="fas fa-layer-group"></i>
+                                    {% translate "All Fields" %}
+                                </button>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary approvals-search-submit-btn" title="{% translate "Search" %}" aria-label="{% translate "Search approvals" %}">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+
+                    {% if workspace_stage != 'colors' and workspace_stage != 'designer' %}
+                    <button type="button" class="btn-action-secondary mobile-filters-trigger" id="mobileFiltersTrigger" onclick="openFiltersSheet()" aria-haspopup="dialog" aria-expanded="false" aria-controls="filtersSheet" aria-label="{% translate "Filter approvals" %}" title="{% translate "Filters" %}">
+                        <i class="fas fa-sliders-h"></i>
+                        <span class="filter-count-badge" id="mobileFilterCountBadge" {% if not selected_priority and not selected_type and not selected_country %}style="display: none;"{% endif %}>
+                            {% if selected_priority and selected_type and selected_country %}3{% elif selected_priority and selected_type or selected_priority and selected_country or selected_type and selected_country %}2{% elif selected_priority or selected_type or selected_country %}1{% else %}0{% endif %}
+                        </span>
+                    </button>
+
+                    <div class="filters-bottom-sheet-backdrop" id="filtersSheetBackdrop" onclick="handleFilterBackdropClick(event)">
+                        <div class="filters-bottom-sheet" id="filtersSheet" role="dialog" aria-modal="true" aria-labelledby="filtersSheetTitle" onclick="event.stopPropagation()">
+                            <div class="filters-sheet-header">
+                                <h3 class="filters-sheet-title" id="filtersSheetTitle">
+                                    <i class="fas fa-sliders-h"></i> {% translate "Filters" %}
+                                </h3>
+                                <button type="button" class="filters-sheet-close" id="filtersSheetCloseBtn" onclick="closeFiltersSheet()" aria-label="{% translate "Close filters" %}">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="filters-sheet-body">
+                                <div class="filter-field-group">
+                                    <label class="filter-field-label" for="approvals-filter-priority">
+                                        <i class="fas fa-flag"></i> {% translate "Priority" %}
+                                    </label>
+                                    <select name="priority" id="approvals-filter-priority" class="filter-select" onchange="handleFilterSelectChange(this)">
+                                        <option value="">{% translate "All Priorities" %}</option>
+                                        <option value="top" {% if selected_priority == 'top' %}selected{% endif %}>{% translate "Top Priority" %}</option>
+                                        <option value="medium" {% if selected_priority == 'medium' %}selected{% endif %}>{% translate "Medium Priority" %}</option>
+                                        <option value="low" {% if selected_priority == 'low' %}selected{% endif %}>{% translate "Low Priority" %}</option>
+                                    </select>
+                                </div>
+
+                                <div class="filter-field-group">
+                                    <label class="filter-field-label" for="approvals-filter-type">
+                                        <i class="fas fa-tag"></i> {% translate "Complaint Type" %}
+                                    </label>
+                                    <select name="type" id="approvals-filter-type" class="filter-select" onchange="handleFilterSelectChange(this)">
+                                        <option value="">{% translate "All Types" %}</option>
+                                        <option value="pattern" {% if selected_type == 'pattern' %}selected{% endif %}>{% translate "Pattern" %}</option>
+                                        <option value="production" {% if selected_type == 'production' %}selected{% endif %}>{% translate "Production" %}</option>
+                                        <option value="quality" {% if selected_type == 'quality' %}selected{% endif %}>{% translate "Quality" %}</option>
+                                        <option value="line" {% if selected_type == 'line' %}selected{% endif %}>{% translate "Factory" %}</option>
+                                    </select>
+                                </div>
+
+                                {% if countries %}
+                                <div class="filter-field-group">
+                                    <label class="filter-field-label" for="approvals-filter-country">
+                                        <i class="fas fa-globe"></i> {% translate "Country" %}
+                                    </label>
+                                    <select name="country" id="approvals-filter-country" class="filter-select" onchange="handleFilterSelectChange(this)">
+                                        <option value="">{% translate "All Countries" %}</option>
+                                        {% for c in countries %}
+                                        <option value="{{ c.id }}" {% if selected_country == c.id|stringformat:"i" %}selected{% endif %}>{{ c.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="filters-sheet-footer">
+                                <button type="button" class="btn-action-secondary filter-sheet-clear-btn" onclick="clearFiltersSheet()">
+                                    <i class="fas fa-undo"></i> {% translate "Clear filters" %}
+                                </button>
+                                <button type="button" class="btn-action-primary filter-sheet-apply-btn" onclick="applyFiltersSheet()">
+                                    <i class="fas fa-check"></i> {% translate "Apply filters" %}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if search_query or selected_priority or selected_type or selected_country %}
+                    <a href="{% url 'approvals_list' %}?stage={{ workspace_stage }}&status={{ status_filter }}" class="btn-action-secondary desktop-clear-filters-btn" title="{% translate "Clear Filters" %}" style="padding: 0.35rem 0.6rem;" {% activity_attrs 'workflow.view' %}>
+                        <i class="fas fa-times"></i>
+                    </a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <!-- MAIN SCROLLABLE APPROVALS LIST -->
+        <div class="approvals-list-scroll">
+            {% if workspace_stage == 'designer' %}
+                {% if designer_items %}
+                    {% for item in designer_items %}
+                    {% include 'management/includes/designer_approval_card.html' %}
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-approvals-box">
+                        <i class="fas fa-drafting-compass empty-icon"></i>
+                        <h3 class="empty-title">{% translate "No Designer Upload Approvals Found" %}</h3>
+                        <p style="margin: 0; font-size: 0.88rem;">
+                            {% if search_query %}
+                                {% translate "No design submissions matched your search criteria." %}
+                            {% elif status_filter == 'my_pending' %}
+                                {% translate "Great job! You have no pending design reviews waiting for your approval." %}
+                            {% else %}
+                                {% translate "There are currently no 3D pattern design uploads in this review stage." %}
+                            {% endif %}
+                        </p>
+                        {% if search_query %}
+                        <a href="{% url 'approvals_list' %}?stage=designer&status={{ status_filter }}" class="btn-action-primary" style="margin-top: 0.5rem;" {% activity_attrs 'design_approval.view' %}>
+                            <i class="fas fa-redo"></i> {% translate "Reset Search" %}
+                        </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% elif workspace_stage == 'colors' %}
+                {% if color_items %}
+                    {% for item in color_items %}
+                    <article class="approval-card {% if item.current_user_department and item.decisions|default:'' and item.status == 'pending' %}needs-my-vote{% endif %}" id="card-color-{{ item.id }}">
+                        <!-- CARD HEADER -->
+                        <div class="card-header-row">
+                            <div class="card-id-block">
+                                <span class="complaint-id-badge" title="{% translate "Vehicle Pattern Serial" %}">
+                                    <i class="fas fa-car-side"></i> #{{ item.vehicle.serial_number }}
+                                </span>
+                                <span class="type-pill" style="background: rgba(236, 72, 153, 0.15); border-color: rgba(236, 72, 153, 0.4); color: #f472b6;">
+                                    <i class="fas fa-palette"></i> {{ item.tone_type|title }}
+                                </span>
+                                {% if item.status == 'pending' and item.current_user_department %}
+                                <span class="status-pill pending" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; font-weight: 800; animation: pulse 2s infinite;">
+                                    <i class="fas fa-bell"></i> {% translate "ACTION REQUIRED: Your Vote is Pending" %}
+                                </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="card-date-status-block" style="font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); display: flex; align-items: center; gap: 0.65rem;">
+                                <span><i class="fas fa-calendar-alt"></i> {{ item.submitted_at }}</span>
+                                <span class="status-pill {{ item.status }}">
+                                    {% if item.status == 'approved' %}
+                                        {% translate "Approved" %}
+                                    {% elif item.status == 'rejected' %}
+                                        {% translate "Rejected" %}
+                                    {% else %}
+                                        {% translate "Pending Review" %}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- CARD BODY: 2 COLUMNS -->
+                        <div class="card-body-grid">
+                            <!-- LEFT: COLOR DETAILS & SWATCHES -->
+                            <div class="complaint-overview-col">
+                                <div style="display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 0.75rem;">
+                                    {% if item.swatch_url %}
+                                    <div style="width: 110px; height: 90px; border-radius: 8px; overflow: hidden; background: #0f172a; border: 1px solid rgba(255, 255, 255, 0.12); flex-shrink: 0; position: relative;">
+                                        <img src="{{ item.swatch_url }}" alt="Swatch" style="width: 100%; height: 100%; object-fit: cover;">
+                                    </div>
+                                    {% endif %}
+                                    <div class="meta-tags-grid" style="flex: 1; grid-template-columns: auto 1fr;">
+                                        <span class="meta-label"><i class="fas fa-car"></i> {% translate "Vehicle:" %}</span>
+                                        <span class="meta-value"><strong>{{ item.vehicle.brand }} {{ item.vehicle.model }} {{ item.vehicle.sub_model }} {{ item.vehicle.year_range }}</strong></span>
+
+                                        <span class="meta-label"><i class="fas fa-user"></i> {% translate "Submitted By:" %}</span>
+                                        <span class="meta-value">{{ item.submitted_by|default:"-" }}</span>
+
+                                        <span class="meta-label"><i class="fas fa-circle" style="color: {{ item.inner_color.hex|default:'#000' }};"></i> {% translate "Inner Color:" %}</span>
+                                        <span class="meta-value">
+                                            <strong>{{ item.inner_color.name }}</strong> ({{ item.inner_color.hex }})
+                                            {% if item.inner_color.pantone %}<span style="color:#94a3b8; font-size:0.75rem;">[{{ item.inner_color.pantone }}]</span>{% endif %}
+                                            <span class="badge" style="font-size:0.65rem; background: rgba(255,255,255,0.08); padding:1px 5px;">{{ item.inner_color.source|title }}</span>
+                                        </span>
+
+                                        {% if item.is_dual and item.outer_color %}
+                                        <span class="meta-label"><i class="fas fa-circle" style="color: {{ item.outer_color.hex|default:'#000' }};"></i> {% translate "Outer Color:" %}</span>
+                                        <span class="meta-value">
+                                            <strong>{{ item.outer_color.name }}</strong> ({{ item.outer_color.hex }})
+                                            {% if item.outer_color.pantone %}<span style="color:#94a3b8; font-size:0.75rem;">[{{ item.outer_color.pantone }}]</span>{% endif %}
+                                            <span class="badge" style="font-size:0.65rem; background: rgba(255,255,255,0.08); padding:1px 5px;">{{ item.outer_color.source|title }}</span>
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RIGHT: REVIEWER MATRIX & ACTION -->
+                            <div class="reviewer-grid-col">
+                                <div class="approver-matrix-card">
+                                    <div class="matrix-header-row">
+                                        <div class="matrix-title">
+                                            <i class="fas fa-users-cog"></i> {% translate "Review Decision Matrix" %}
+                                        </div>
+                                    </div>
+                                    <div class="reviewers-status-grid" style="grid-template-columns: repeat(3, 1fr);">
+                                        <!-- MD -->
+                                        <div class="reviewer-chip {{ item.decisions.MD.status }}">
+                                            <div class="reviewer-role-block">
+                                                <span class="reviewer-role-code">MD</span>
+                                                <span class="reviewer-decision-pill {{ item.decisions.MD.status }}">
+                                                    {{ item.decisions.MD.status|title }}
+                                                </span>
+                                            </div>
+                                            {% if item.decisions.MD.approver %}
+                                            <span class="reviewer-name">{{ item.decisions.MD.approver }}</span>
+                                            {% endif %}
+                                        </div>
+                                        <!-- ED -->
+                                        <div class="reviewer-chip {{ item.decisions.ED.status }}">
+                                            <div class="reviewer-role-block">
+                                                <span class="reviewer-role-code">ED</span>
+                                                <span class="reviewer-decision-pill {{ item.decisions.ED.status }}">
+                                                    {{ item.decisions.ED.status|title }}
+                                                </span>
+                                            </div>
+                                            {% if item.decisions.ED.approver %}
+                                            <span class="reviewer-name">{{ item.decisions.ED.approver }}</span>
+                                            {% endif %}
+                                        </div>
+                                        <!-- CAD -->
+                                        <div class="reviewer-chip {{ item.decisions.CAD.status }}">
+                                            <div class="reviewer-role-block">
+                                                <span class="reviewer-role-code">CAD</span>
+                                                <span class="reviewer-decision-pill {{ item.decisions.CAD.status }}">
+                                                    {{ item.decisions.CAD.status|title }}
+                                                </span>
+                                            </div>
+                                            {% if item.decisions.CAD.approver %}
+                                            <span class="reviewer-name">{{ item.decisions.CAD.approver }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-footer-actions" style="margin-top: 0.75rem; display: flex; justify-content: flex-end;">
+                                    <button type="button" class="btn btn-primary btn-sm" onclick="openColorApprovalDrawer({{ item.id }}, this)" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 600; padding: 0.45rem 0.85rem;">
+                                        <i class="fas fa-stamp"></i>
+                                        <span>{% translate "Review & Decide" %}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-approvals-box">
+                        <i class="fas fa-palette empty-icon"></i>
+                        <h3 class="empty-title">{% translate "No Color Approvals Found" %}</h3>
+                        <p style="margin: 0; font-size: 0.88rem;">
+                            {% if search_query %}
+                                {% translate "No color proposals matched your search query." %}
+                            {% elif status_filter == 'my_pending' %}
+                                {% translate "Great job! You have no pending color reviews waiting for your decision." %}
+                            {% else %}
+                                {% translate "There are currently no new-color proposals in this approval stage." %}
+                            {% endif %}
+                        </p>
+                        {% if search_query %}
+                        <a href="{% url 'approvals_list' %}?stage=colors&status={{ status_filter }}" class="btn-action-primary" style="margin-top: 0.5rem;" {% activity_attrs 'color.history' %}>
+                            <i class="fas fa-redo"></i> {% translate "Reset Search" %}
+                        </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% else %}
+            {% if approval_items %}
+                {% for item in approval_items %}
+                <article class="approval-card {% if item.can_decide %}needs-my-vote{% endif %}" id="card-{{ item.complaint.complaint_id }}">
+                    <!-- CARD HEADER -->
+                    <div class="card-header-row">
+                        <div class="card-id-block">
+                            <a href="{% url 'complaint_list' %}?search={{ item.complaint.complaint_id }}" class="complaint-id-badge" title="{% translate "Inspect complaint in full complaint list" %}" {% activity_attrs 'complaint.view' %}>
+                                <i class="fas fa-file-alt"></i> {{ item.complaint.complaint_id }}
+                            </a>
+
+                            <span class="type-pill type-{{ item.complaint.complaint_type }}">
+                                {{ item.complaint.get_complaint_type_display }}
+                            </span>
+
+                            <span class="priority-badge priority-{{ item.complaint.factory_priority|default:item.complaint.priority|lower }}">
+                                {% translate "Priority:" %} {{ item.complaint.get_factory_priority_display|default:item.complaint.get_priority_display }}
+                            </span>
+
+                            <span class="round-stage-badge {% if item.progress.stage == 'reconsideration' %}reconsideration{% endif %}">
+                                <i class="fas {% if item.progress.stage == 'reconsideration' %}fa-sync-alt{% elif item.progress.stage == 'execution_verification' %}fa-clipboard-check{% else %}fa-layer-group{% endif %}"></i>
+                                {% blocktranslate with round=item.progress.round %}Round {{ round }}{% endblocktranslate %}
+                                {% if item.progress.stage == 'reconsideration' %}• {% translate "Reconsideration" %}{% endif %}
+                                {% if item.progress.stage == 'execution_verification' %}• {% translate "Execution Verification" %}{% endif %}
+                            </span>
+
+                            {% if item.can_decide %}
+                            <span class="status-pill pending" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; font-weight: 800; animation: pulse 2s infinite;">
+                                <i class="fas fa-bell"></i> {% translate "ACTION REQUIRED: Your Vote is Pending" %}
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="card-date-status-block" style="font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); display: flex; align-items: center; gap: 0.65rem;">
+                            <span><i class="fas fa-calendar-alt"></i> {{ item.complaint.date|date:"d M Y" }}</span>
+                            <span class="status-pill {{ item.complaint.workflow_status }}">
+                                {{ item.complaint.get_workflow_status_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- CARD BODY: 2 COLUMNS -->
+                    <div class="card-body-grid">
+                        <!-- LEFT: VEHICLE & FACTORY PLAN SUMMARY -->
+                        <div class="complaint-overview-col">
+                            <div class="meta-tags-grid">
+                                <span class="meta-label"><i class="fas fa-car"></i> {% translate "Vehicle:" %}</span>
+                                <span class="meta-value">
+                                    {{ item.complaint.brand.name|default:"-" }} {{ item.complaint.model.name|default:"" }}
+                                    {% if item.complaint.year %}({{ item.complaint.year.year_start }}-{{ item.complaint.year.year_end }}){% endif %}
+                                </span>
+
+                                <span class="meta-label"><i class="fas fa-barcode"></i> {% translate "SKU:" %}</span>
+                                <span class="meta-value">{{ item.complaint.sku.code|default:"Not specified" }}</span>
+
+                                <span class="meta-label"><i class="fas fa-globe"></i> {% translate "Country:" %}</span>
+                                <span class="meta-value">
+                                    {% if item.country_flag_url %}
+                                    <img src="{{ item.country_flag_url }}" class="country-flag-icon" alt="{{ item.complaint.country.name }}">
+                                    {% endif %}
+                                    {{ item.complaint.country.name|default:"-" }}
+                                </span>
+
+                                <span class="meta-label"><i class="fas fa-industry"></i> {% translate "Factory:" %}</span>
+                                <span class="meta-value">{{ item.assigned_exec_name }}</span>
+                            </div>
+
+                            {% if item.complaint.factory_action_plan or item.complaint.factory_reason %}
+                            <div class="factory-plan-box">
+                                <div class="factory-plan-title">
+                                    <i class="fas fa-clipboard-list"></i> {% translate "Proposed Factory Action Plan" %}
+                                </div>
+                                <p class="factory-plan-text">
+                                    <strong>{% translate "Reason:" %}</strong> {{ item.complaint.factory_reason|default:"No factory reason provided"|truncatechars:180 }}
+                                </p>
+                                <p class="factory-plan-text">
+                                    <strong>{% translate "Action:" %}</strong> {{ item.complaint.factory_action_plan|default:"No action plan specified"|truncatechars:220 }}
+                                </p>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- RIGHT: LIVE APPROVAL MATRIX ("WHERE THE APPROVAL IS") -->
+                        <div class="approval-matrix-col">
+                            <div class="matrix-header">
+                                <span><i class="fas fa-sitemap"></i> {% translate "Live Approver Status Matrix" %}</span>
+                                <div class="progress-bar-container" title="{{ item.progress.decided }} of {{ item.progress.total }} approvers have submitted their vote">
+                                    <div class="progress-bar-track">
+                                        <div class="progress-bar-fill" style="width: {{ item.progress_percent }}%;"></div>
+                                    </div>
+                                    <span class="progress-bar-text">{{ item.progress.decided }}/{{ item.progress.total }} ({{ item.progress_percent }}%)</span>
+                                </div>
+                            </div>
+
+                            <div class="approver-grid">
+                                {% for app in item.approvals %}
+                                <div class="approver-cell status-{{ app.status }}">
+                                    <div class="approver-top-line">
+                                        <span class="role-tag">{{ app.role }}</span>
+                                        <span class="decision-status-chip {{ app.status }}">
+                                            {% if app.status == 'approved' %}
+                                                <i class="fas fa-check-circle"></i> {% translate "Approved" %}
+                                            {% elif app.status == 'rejected' %}
+                                                <i class="fas fa-times-circle"></i> {% translate "Rejected" %}
+                                            {% else %}
+                                                <i class="fas fa-clock"></i> {% translate "Pending" %}
+                                            {% endif %}
+                                        </span>
+                                    </div>
+
+                                    <div class="approver-user-info">
+                                        <div class="approver-avatar">
+                                            {{ app.role|slice:":2" }}
+                                        </div>
+                                        <span class="approver-username" title="{{ app.user_name }}">
+                                            {{ app.user_name }}
+                                        </span>
+                                    </div>
+
+                                    {% if app.decided_at %}
+                                    <div class="decision-timestamp">
+                                        <i class="fas fa-check"></i> {{ app.decided_at|date:"d M H:i" }}
+                                    </div>
+                                    {% endif %}
+
+                                    {% if app.comment %}
+                                    <div class="approver-comment-bubble" title="{{ app.comment }}">
+                                        "{{ app.comment|truncatechars:75 }}"
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD FOOTER ACTIONS -->
+                    <div class="card-actions-footer">
+                        <div class="footer-left-info">
+                            <span><i class="fas fa-paperclip"></i> {% blocktranslate count media_count=item.media_count %}{{ media_count }} media file{% plural %}{{ media_count }} media files{% endblocktranslate %}</span>
+                            <span>•</span>
+                            <span>{% blocktranslate with reporter=item.reporter_name %}Reported by {{ reporter }}{% endblocktranslate %}</span>
+                        </div>
+
+                        <div class="footer-buttons">
+                            {% if item.can_decide and item.my_approval %}
+                            <button type="button" class="btn-action-primary" onclick="openDecisionModal('{{ item.my_approval.id }}', '{{ item.complaint.complaint_id }}', '{{ item.progress.stage }}')">
+                                <i class="fas fa-gavel"></i>
+                                {% if item.progress.stage == 'reconsideration' %}
+                                    {% translate "Submit Reconsideration Vote" %}
+                                {% elif item.progress.stage == 'execution_verification' %}
+                                    {% translate "Verify Executed Action" %}
+                                {% else %}
+                                    {% translate "Review & Submit Decision" %}
+                                {% endif %}
+                            </button>
+                            <a href="{% url 'approval_review' item.my_approval.id %}" class="btn-action-secondary" title="{% translate "Open full dedicated review screen" %}" {% activity_attrs 'workflow.view' %}>
+                                <i class="fas fa-external-link-alt"></i> {% translate "Full Review Page" %}
+                            </a>
+                            {% else %}
+                            <a href="{% url 'complaint_list' %}?search={{ item.complaint.complaint_id }}" class="btn-action-secondary" {% activity_attrs 'complaint.view' %}>
+                                <i class="fas fa-eye"></i> {% translate "View Complaint Details" %}
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            {% else %}
+                <div class="empty-approvals-box">
+                    <i class="fas fa-check-circle empty-icon"></i>
+                    <h3 class="empty-title">{% translate "No Approvals Found" %}</h3>
+                    <p style="margin: 0; font-size: 0.88rem;">
+                        {% if search_query or selected_priority or selected_type or selected_country %}
+                            No approval requests matched your active search and filter criteria.
+                        {% elif status_filter == 'my_pending' %}
+                            Great job! You have no pending approval decisions waiting for your review.
+                        {% else %}
+                            There are currently no complaints in the approval pipeline matching this view.
+                        {% endif %}
+                    </p>
+                    {% if search_query or selected_priority or selected_type or selected_country %}
+                    <a href="{% url 'approvals_list' %}?stage={{ workspace_stage }}&status={{ status_filter }}" class="btn-action-primary" style="margin-top: 0.5rem;" {% activity_attrs 'workflow.view' %}>
+                        <i class="fas fa-redo"></i> {% translate "Reset Filters" %}
+                    </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+            {% endif %}
+            {% if page_obj.has_other_pages %}
+            <nav class="pagination" aria-label="{% translate 'Approval pages' %}">
+                {% if page_obj.has_previous %}<a class="btn-action-secondary" href="?page={{ page_obj.previous_page_number }}{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}">{% translate "Prev" %}</a>{% endif %}
+                <span>{% blocktranslate with page=page_obj.number pages=page_obj.paginator.num_pages %}Page {{ page }} of {{ pages }}{% endblocktranslate %}</span>
+                {% if page_obj.has_next %}<a class="btn-action-secondary" href="?page={{ page_obj.next_page_number }}{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}">{% translate "Next" %}</a>{% endif %}
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- QUICK DECISION MODAL -->
+    <div class="decision-modal-overlay" id="decisionModalOverlay" onclick="handleModalOverlayClick(event)">
+        <div class="decision-modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">{% translate "Submit Approval Decision" %}</h3>
+                <button type="button" class="modal-close-btn" onclick="closeDecisionModal()">×</button>
+            </div>
+
+            <form id="quickDecisionForm" onsubmit="submitQuickDecision(event)">
+                {% csrf_token %}
+                <input type="hidden" id="modalApprovalId" value="">
+                <input type="hidden" id="modalReviewStage" value="initial">
+
+                <div style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin-bottom: 0.75rem;" id="modalComplaintInfo">
+                    {% translate "Complaint:" %} <strong></strong>
+                </div>
+
+                <div class="decision-radio-group">
+                    <label class="decision-choice-card" id="approveCard" onclick="selectDecision('approved')">
+                        <input type="radio" name="decision" value="approved" required>
+                        <i class="fas fa-check-circle" style="font-size: 1.5rem; color: #10b981;"></i>
+                        <span style="font-weight: 700;" id="approveLabel">{% translate "Approve Plan" %}</span>
+                        <span style="font-size: 0.72rem; opacity: 0.75;">{% translate "Green light proposed action" %}</span>
+                    </label>
+
+                    <label class="decision-choice-card" id="rejectCard" onclick="selectDecision('rejected')">
+                        <input type="radio" name="decision" value="rejected" required>
+                        <i class="fas fa-times-circle" style="font-size: 1.5rem; color: #ef4444;"></i>
+                        <span style="font-weight: 700;" id="rejectLabel">{% translate "Reject / Rework" %}</span>
+                        <span style="font-size: 0.72rem; opacity: 0.75;">{% translate "Request revisions or reject" %}</span>
+                    </label>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <label for="modalComment" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">
+                        {% translate "Review Comments" %} <span id="commentRequiredHint" style="color: #ef4444; font-size: 0.75rem; display: none;">{% translate "(Required for rejection)" %}</span>:
+                    </label>
+                    <textarea id="modalComment" class="modal-textarea" placeholder="{% translate "Enter reason, feedback, or stipulations for factory executive..." %}"></textarea>
+                </div>
+
+                <div id="modalErrorMessage" style="color: #ef4444; font-size: 0.8rem; margin-top: 0.5rem; display: none;"></div>
+
+                <div class="modal-footer" style="margin-top: 1.25rem;">
+                    <button type="button" class="btn-action-secondary" onclick="closeDecisionModal()">{% translate "Cancel" %}</button>
+                    <button type="submit" class="btn-action-primary" id="modalSubmitBtn">
+                        <i class="fas fa-paper-plane"></i> {% translate "Confirm Decision" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- QUICK DESIGN REVIEW MODAL -->
+    <div class="decision-modal-overlay" id="designReviewModalOverlay" onclick="handleDesignModalOverlayClick(event)">
+        <div class="decision-modal-content" role="dialog" aria-modal="true" aria-labelledby="designModalTitle" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 class="modal-title" id="designModalTitle">{% translate "Submit Design Review" %}</h3>
+                <button type="button" class="modal-close-btn" aria-label="{% translate "Close design review" %}" onclick="closeDesignReviewModal()">×</button>
+            </div>
+
+            <form id="quickDesignDecisionForm" onsubmit="submitQuickDesignDecision(event)">
+                <input type="hidden" id="modalDesignImageId" value="">
+                <input type="hidden" id="modalDesignDecision" value="approved">
+
+                <div style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin-bottom: 0.75rem;" id="modalDesignInfo">
+                    {% translate "Design Asset:" %} <strong></strong>
+                </div>
+
+                <div id="designDecisionNotice" style="padding: 0.75rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.85rem; font-weight: 600;"></div>
+
+                {% if can_admin_review_designs %}
+                <fieldset class="design-role-options" id="designReviewRoleOptions">
+                    <legend>{% translate "Review role" %}</legend>
+                    {% for role in design_review_roles %}
+                    <label class="design-role-option">
+                        <input type="radio" name="designReviewRole" value="{{ role }}">
+                        <strong>{{ role }}</strong> <span class="design-role-status"></span>
+                    </label>
+                    {% endfor %}
+                </fieldset>
+                {% endif %}
+                <p id="designReviewRoleNotice" data-own-role="{% if not can_admin_review_designs %}{{ design_review_roles.0|default:'' }}{% endif %}" aria-live="polite"></p>
+
+                <label for="modalDesignChangeType" style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:0.35rem;">{% translate "Change Classification" %}</label>
+                <select id="modalDesignChangeType" required>
+                    <option value="minor" selected>{% translate "Minor Change" %}</option>
+                    <option value="major">{% translate "Major Change" %}</option>
+                </select>
+
+                <div>
+                    <label for="modalDesignComment" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.35rem;">
+                        {% translate "Review Comments" %} ({% translate "Optional" %}):
+                    </label>
+                    <textarea id="modalDesignComment" class="modal-textarea" placeholder="{% translate "Enter feedback, alterations needed, or stipulations..." %}"></textarea>
+                </div>
+
+                <div id="modalDesignErrorMessage" style="color: #ef4444; font-size: 0.8rem; margin-top: 0.5rem; display: none;"></div>
+
+                <div class="modal-footer" style="margin-top: 1.25rem;">
+                    <button type="button" class="btn-action-secondary" onclick="closeDesignReviewModal()">{% translate "Cancel" %}</button>
+                    <button type="submit" class="btn-action-primary" id="modalDesignSubmitBtn" disabled>
+                        <i class="fas fa-paper-plane"></i> {% translate "Confirm Decision" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DESIGN IMAGE PREVIEW LIGHTBOX MODAL -->
+    <div class="decision-modal-overlay" id="designImagePreviewOverlay" onclick="closeDesignPreviewModal()" style="padding: 1rem;">
+        <div style="max-width: 90vw; max-height: 90vh; background: #0f172a; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.8);" onclick="event.stopPropagation()">
+            <div style="padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.1);">
+                <span id="previewModalTitle" style="font-weight: 600; font-size: 0.95rem; color: #fff;"></span>
+                <button type="button" class="modal-close-btn" onclick="closeDesignPreviewModal()">×</button>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center; background: #000; overflow: auto; max-height: calc(90vh - 60px);">
+                <img id="previewModalImg" src="" alt="Preview" style="max-width: 100%; max-height: 80vh; object-fit: contain;">
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        const pageScope = window.fabroCreatePageScope();
+
+        window.currentSelectedDecision = null;
+
+        function openDecisionModal(approvalId, complaintId, reviewStage) {
+            document.getElementById('modalApprovalId').value = approvalId;
+            document.getElementById('modalReviewStage').value = reviewStage;
+            const modalComplaintInfo = document.getElementById('modalComplaintInfo');
+            const complaintStrong = document.createElement('strong');
+            complaintStrong.textContent = complaintId;
+            modalComplaintInfo.replaceChildren(
+                document.createTextNode(`${window.FabroI18n.gettext('Complaint')}: `),
+                complaintStrong
+            );
+            document.getElementById('modalComment').value = '';
+            document.getElementById('modalErrorMessage').style.display = 'none';
+
+            if (reviewStage === 'reconsideration') {
+                document.getElementById('modalTitle').textContent = window.FabroI18n.gettext('Submit Reconsideration Vote');
+                document.getElementById('approveLabel').textContent = window.FabroI18n.gettext('Proceed with Plan');
+                document.getElementById('rejectLabel').textContent = window.FabroI18n.gettext('Return for Rework');
+            } else if (reviewStage === 'execution_verification') {
+                document.getElementById('modalTitle').textContent = window.FabroI18n.gettext('Verify Executed Action Plan');
+                document.getElementById('approveLabel').textContent = window.FabroI18n.gettext('Execution Is Correct');
+                document.getElementById('rejectLabel').textContent = window.FabroI18n.gettext('Needs Correction');
+            } else {
+                document.getElementById('modalTitle').textContent = window.FabroI18n.gettext('Submit Approval Decision');
+                document.getElementById('approveLabel').textContent = window.FabroI18n.gettext('Approve Plan');
+                document.getElementById('rejectLabel').textContent = window.FabroI18n.gettext('Reject Plan');
+            }
+
+            selectDecision('approved');
+            document.getElementById('decisionModalOverlay').classList.add('open');
+        }
+
+        function closeDecisionModal() {
+            document.getElementById('decisionModalOverlay').classList.remove('open');
+        }
+
+        function handleModalOverlayClick(e) {
+            if (e.target === document.getElementById('decisionModalOverlay')) {
+                closeDecisionModal();
+            }
+        }
+
+        function selectDecision(decision) {
+            currentSelectedDecision = decision;
+            const approveCard = document.getElementById('approveCard');
+            const rejectCard = document.getElementById('rejectCard');
+            const commentHint = document.getElementById('commentRequiredHint');
+
+            if (decision === 'approved') {
+                approveCard.classList.add('selected-approve');
+                rejectCard.classList.remove('selected-reject');
+                approveCard.querySelector('input').checked = true;
+                commentHint.style.display = 'none';
+            } else {
+                rejectCard.classList.add('selected-reject');
+                approveCard.classList.remove('selected-approve');
+                rejectCard.querySelector('input').checked = true;
+                commentHint.style.display = 'inline';
+            }
+        }
+
+        async function submitQuickDecision(e) {
+            e.preventDefault();
+            const approvalId = document.getElementById('modalApprovalId').value;
+            const decision = currentSelectedDecision;
+            const comment = document.getElementById('modalComment').value.trim();
+            const errorDiv = document.getElementById('modalErrorMessage');
+            const submitBtn = document.getElementById('modalSubmitBtn');
+
+            if (decision === 'rejected' && !comment) {
+                errorDiv.textContent = window.FabroI18n.gettext('Please enter a review comment explaining the rejection or rework requirement.');
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            errorDiv.style.display = 'none';
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${window.FabroI18n.gettext('Submitting...')}`;
+
+            try {
+                const formData = new FormData();
+                formData.append('decision', decision);
+                formData.append('comment', comment);
+
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                const response = await fetch(`/api/approvals/quick-decide/${approvalId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                    },
+                    body: formData,
+                });
+
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    closeDecisionModal();
+                    // Reload page to reflect updated approvals state
+                    window.location.reload();
+                } else {
+                    errorDiv.textContent = data.error || window.FabroI18n.gettext('An error occurred while submitting your decision.');
+                    errorDiv.style.display = 'block';
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = `<i class="fas fa-paper-plane"></i> ${window.FabroI18n.gettext('Confirm Decision')}`;
+                }
+            } catch (err) {
+                errorDiv.textContent = window.FabroI18n.interpolate(
+                    window.FabroI18n.gettext('Network error while contacting server: %(error)s'),
+                    { error: err.message }
+                );
+                errorDiv.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fas fa-paper-plane"></i> ${window.FabroI18n.gettext('Confirm Decision')}`;
+            }
+        }
+
+        let designReviewSubmitting = false;
+
+        function selectedDesignReviewRole() {
+            return document.querySelector('#designReviewRoleOptions input:checked')?.value
+                || document.getElementById('designReviewRoleNotice').dataset.ownRole;
+        }
+
+        function updateDesignReviewForm() {
+            const role = selectedDesignReviewRole();
+            const imageId = document.getElementById('modalDesignImageId').value;
+            const card = document.getElementById(`card-design-${imageId}`);
+            const pending = role && card?.dataset[`${role.toLowerCase()}Status`] === 'pending';
+            const classification = document.getElementById('modalDesignChangeType').value;
+            const notice = document.getElementById('designReviewRoleNotice');
+            notice.textContent = role
+                ? (notice.dataset.ownRole
+                    ? window.FabroI18n.interpolate(window.FabroI18n.gettext('Reviewing as %(role)s'), { role })
+                    : window.FabroI18n.interpolate(window.FabroI18n.gettext('Reviewing on behalf of %(role)s'), { role }))
+                : window.FabroI18n.gettext('Select a pending role to review.');
+            document.getElementById('modalDesignSubmitBtn').disabled = designReviewSubmitting
+                || !pending || !['minor', 'major'].includes(classification);
+        }
+
+        function openQuickDesignReviewModal(imageId, title, decision) {
+            if (designReviewSubmitting) return;
+            const modal = document.getElementById('designReviewModalOverlay');
+            if (!modal) return;
+            document.getElementById('quickDesignDecisionForm').reset();
+            document.getElementById('modalDesignImageId').value = imageId;
+            document.getElementById('modalDesignDecision').value = decision;
+            document.getElementById('modalDesignInfo').querySelector('strong').textContent = title;
+            const error = document.getElementById('modalDesignErrorMessage');
+            error.textContent = '';
+            error.style.display = 'none';
+            const card = document.getElementById(`card-design-${imageId}`);
+            document.querySelectorAll('#designReviewRoleOptions input').forEach(input => {
+                const status = card?.dataset[`${input.value.toLowerCase()}Status`] || 'unavailable';
+                input.closest('label').hidden = (status === 'not_required');
+                input.disabled = status !== 'pending';
+                input.closest('label').querySelector('.design-role-status').textContent =
+                    `— ${window.FabroI18n.gettext(status === 'skipped_uploader' ? 'Skipped — Uploader' : status === 'not_required' ? 'Not required' : status === 'unavailable' ? 'Unavailable' : status.charAt(0).toUpperCase() + status.slice(1))}`;
+            });
+            const notice = document.getElementById('designDecisionNotice');
+            notice.textContent = decision === 'rejected'
+                ? window.FabroI18n.gettext('The designer will receive your decline and feedback.')
+                : window.FabroI18n.gettext('Your approval will be recorded for this review cycle.');
+            notice.style.background = decision === 'rejected' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)';
+            notice.style.color = decision === 'rejected' ? '#fca5a5' : '#86efac';
+            updateDesignReviewForm();
+            modal.classList.add('open');
+            (document.querySelector('#designReviewRoleOptions input:not(:disabled)')
+                || document.getElementById('modalDesignChangeType')).focus();
+        }
+
+        function closeDesignReviewModal() {
+            document.getElementById('designReviewModalOverlay')?.classList.remove('open');
+        }
+
+        function handleDesignModalOverlayClick(event) {
+            if (event.target === document.getElementById('designReviewModalOverlay')) closeDesignReviewModal();
+        }
+
+        function openDesignPreviewModal(url, title) {
+            const modal = document.getElementById('designImagePreviewOverlay');
+            if (!modal) return;
+            document.getElementById('previewModalImg').src = url;
+            document.getElementById('previewModalTitle').textContent = title;
+            modal.classList.add('open');
+        }
+
+        function closeDesignPreviewModal() {
+            document.getElementById('designImagePreviewOverlay')?.classList.remove('open');
+            const image = document.getElementById('previewModalImg');
+            if (image) image.removeAttribute('src');
+        }
+
+        async function submitQuickDesignDecision(event) {
+            event.preventDefault();
+            if (designReviewSubmitting) return;
+            const imageId = document.getElementById('modalDesignImageId').value;
+            const decision = document.getElementById('modalDesignDecision').value;
+            const comment = document.getElementById('modalDesignComment').value;
+            const changeType = document.getElementById('modalDesignChangeType').value;
+            const stage = selectedDesignReviewRole();
+            const error = document.getElementById('modalDesignErrorMessage');
+            const card = document.getElementById(`card-design-${imageId}`);
+            if (!stage || card?.dataset[`${stage.toLowerCase()}Status`] !== 'pending') {
+                error.textContent = window.FabroI18n.gettext('Select a pending review role.');
+                error.style.display = 'block';
+                return;
+            }
+            if (!['minor', 'major'].includes(changeType)) {
+                error.textContent = window.FabroI18n.gettext('Please select either Minor Change or Major Change.');
+                error.style.display = 'block';
+                return;
+            }
+            error.style.display = 'none';
+            designReviewSubmitting = true;
+            updateDesignReviewForm();
+            try {
+                const form = new FormData();
+                form.append('comment', comment);
+                form.append('change_type', changeType);
+                form.append('stage', stage.toLowerCase());
+                const response = await fetch(`/api/design-images/${imageId}/${decision === 'rejected' ? 'reject' : 'approve'}/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+                    body: form,
+                    credentials: 'same-origin',
+                });
+                if (response.redirected) {
+                    window.location.assign(response.url);
+                    return;
+                }
+                const data = await response.json();
+                if (!response.ok || data.status !== 'success') throw new Error(data.message || window.FabroI18n.gettext('Review could not be saved.'));
+                window.location.reload();
+            } catch (cause) {
+                error.textContent = cause.message || window.FabroI18n.gettext('Network error. Please try again.');
+                error.style.display = 'block';
+                designReviewSubmitting = false;
+                updateDesignReviewForm();
+            }
+        }
+
+        document.querySelectorAll('#designReviewRoleOptions input').forEach(input => {
+            input.addEventListener('change', updateDesignReviewForm);
+        });
+        document.getElementById('modalDesignChangeType')?.addEventListener('change', updateDesignReviewForm);
+        document.getElementById('modalDesignComment')?.addEventListener('input', updateDesignReviewForm);
+
+        // Search Picker logic for Approvals Workspace
+        window.fabroOnPageLoad(function () {
+            const searchForm = document.getElementById('approvals-search-form');
+            const searchPicker = document.getElementById('approvals-search-picker');
+            const searchInput = document.getElementById('approvals-search-input');
+            const searchByInput = document.getElementById('approvals-search-by');
+            const searchLabel = document.getElementById('approvals-search-field-label');
+            const searchOptions = document.querySelectorAll('#approvals-search-options .search-option');
+            const searchLabels = {
+                complaint_id: window.FabroI18n.gettext('Complaint ID'),
+                complaint_type: window.FabroI18n.gettext('Complaint Type'),
+                priority: window.FabroI18n.gettext('Priority'),
+                country: window.FabroI18n.gettext('Country'),
+                channel: window.FabroI18n.gettext('Channel'),
+                vehicle: window.FabroI18n.gettext('Brand / Model'),
+                factory_reason: window.FabroI18n.gettext('Factory Reason'),
+                factory_action_plan: window.FabroI18n.gettext('Action Plan'),
+                all: window.FabroI18n.gettext('All Fields')
+            };
+
+            function updateFilterBadge() {
+                const p = document.getElementById('approvals-filter-priority');
+                const t = document.getElementById('approvals-filter-type');
+                const c = document.getElementById('approvals-filter-country');
+                let count = 0;
+                if (p && p.value) count++;
+                if (t && t.value) count++;
+                if (c && c.value) count++;
+                const badge = document.getElementById('mobileFilterCountBadge');
+                if (badge) {
+                    badge.textContent = count;
+                    badge.style.display = count > 0 ? 'inline-flex' : 'none';
+                }
+            }
+            updateFilterBadge();
+
+            function refreshSearchChoice() {
+                if (!searchByInput || !searchLabel) return;
+                const selected = searchByInput.value || 'all';
+                searchLabel.textContent = searchLabels[selected] || window.FabroI18n.gettext('All Fields');
+                searchOptions.forEach((option) => {
+                    option.classList.toggle('is-active', option.dataset.searchBy === selected);
+                });
+            }
+
+            function setSuggestionsOpen(isOpen) {
+                if (!searchPicker || !searchInput) return;
+                const shouldOpen = isOpen && searchInput.value.trim().length > 0;
+                searchPicker.classList.toggle('is-suggesting', shouldOpen);
+                searchInput.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+            }
+
+            refreshSearchChoice();
+
+            if (searchInput && searchPicker) {
+                searchInput.addEventListener('input', function () {
+                    setSuggestionsOpen(true);
+                });
+                searchInput.addEventListener('focus', function () {
+                    setSuggestionsOpen(true);
+                });
+                searchInput.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') {
+                        setSuggestionsOpen(false);
+                    }
+                });
+            }
+
+            searchOptions.forEach((option) => {
+                option.addEventListener('click', function () {
+                    if (!searchByInput || !searchForm) return;
+                    searchByInput.value = option.dataset.searchBy;
+                    refreshSearchChoice();
+                    setSuggestionsOpen(false);
+                    if (searchInput && searchInput.value.trim()) {
+                        searchForm.submit();
+                    }
+                });
+            });
+
+            pageScope.listen(document, 'click', function (event) {
+                if (searchPicker && !searchPicker.contains(event.target)) {
+                    setSuggestionsOpen(false);
+                }
+            });
+        });
+
+        // Mobile Filters Bottom Sheet logic
+        let savedFilterValues = null;
+
+        function handleFilterSelectChange(selectElem) {
+            if (window.matchMedia('(max-width: 768px)').matches) {
+                return;
+            }
+            selectElem.form.submit();
+        }
+
+        function openFiltersSheet() {
+            const backdrop = document.getElementById('filtersSheetBackdrop');
+            const trigger = document.getElementById('mobileFiltersTrigger');
+            const pSelect = document.getElementById('approvals-filter-priority');
+            const tSelect = document.getElementById('approvals-filter-type');
+            const cSelect = document.getElementById('approvals-filter-country');
+
+            if (!backdrop) return;
+
+            savedFilterValues = {
+                priority: pSelect ? pSelect.value : '',
+                type: tSelect ? tSelect.value : '',
+                country: cSelect ? cSelect.value : ''
+            };
+
+            backdrop.classList.add('is-open');
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+            document.body.classList.add('sheet-open');
+
+            const closeBtn = document.getElementById('filtersSheetCloseBtn');
+            if (closeBtn) {
+                closeBtn.focus();
+            }
+        }
+
+        function closeFiltersSheet(restoreValues = true) {
+            const backdrop = document.getElementById('filtersSheetBackdrop');
+            const trigger = document.getElementById('mobileFiltersTrigger');
+            if (!backdrop || !backdrop.classList.contains('is-open')) return;
+
+            if (restoreValues && savedFilterValues) {
+                const pSelect = document.getElementById('approvals-filter-priority');
+                const tSelect = document.getElementById('approvals-filter-type');
+                const cSelect = document.getElementById('approvals-filter-country');
+                if (pSelect) pSelect.value = savedFilterValues.priority;
+                if (tSelect) tSelect.value = savedFilterValues.type;
+                if (cSelect) cSelect.value = savedFilterValues.country;
+            }
+
+            backdrop.classList.remove('is-open');
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+            document.body.classList.remove('sheet-open');
+
+            if (trigger) {
+                trigger.focus();
+            }
+        }
+
+        function handleFilterBackdropClick(e) {
+            if (e.target === document.getElementById('filtersSheetBackdrop')) {
+                closeFiltersSheet(true);
+            }
+        }
+
+        function clearFiltersSheet() {
+            const pSelect = document.getElementById('approvals-filter-priority');
+            const tSelect = document.getElementById('approvals-filter-type');
+            const cSelect = document.getElementById('approvals-filter-country');
+            if (pSelect) pSelect.value = '';
+            if (tSelect) tSelect.value = '';
+            if (cSelect) cSelect.value = '';
+            applyFiltersSheet();
+        }
+
+        function applyFiltersSheet() {
+            closeFiltersSheet(false);
+            const form = document.getElementById('approvals-search-form');
+            if (form) {
+                form.submit();
+            }
+        }
+
+        pageScope.listen(document, 'keydown', function (e) {
+            const backdrop = document.getElementById('filtersSheetBackdrop');
+            if (backdrop && backdrop.classList.contains('is-open')) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeFiltersSheet(true);
+                } else if (e.key === 'Tab') {
+                    const sheet = document.getElementById('filtersSheet');
+                    if (!sheet) return;
+                    const focusables = Array.from(sheet.querySelectorAll('button, select, [tabindex="0"]')).filter(el => !el.disabled && el.offsetParent !== null);
+                    if (focusables.length === 0) return;
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+            }
+        });
+
+        pageScope.onCleanup(() => document.body.classList.remove('sheet-open'));
+
+        Object.assign(window, {openDecisionModal, closeDecisionModal, handleModalOverlayClick, selectDecision, submitQuickDecision, openQuickDesignReviewModal, closeDesignReviewModal, handleDesignModalOverlayClick, openDesignPreviewModal, closeDesignPreviewModal, submitQuickDesignDecision, handleFilterSelectChange, openFiltersSheet, closeFiltersSheet, handleFilterBackdropClick, clearFiltersSheet, applyFiltersSheet});
+    })();
+    </script>
+        <!-- Slide-In Color Approval Drawer -->
+        {% include 'management/includes/color_approval_drawer.html' %}
+        <script src="{% static 'management/js/color_approval_drawer.js' %}?v=20261107-swatch-photos" data-fabro-page-asset></script>
+        <script data-fabro-page-asset>
+        window.onColorDecisionSubmitted = function(selectionId, res) {
+            window.location.reload();
+        };
+        </script>
+    {% if workspace_stage == 'designer' %}{% include 'management/includes/design_comparison_assets.html' with comparison_shared_assets=True %}{% endif %}
+    </div>
+{% if not is_htmx_request %}
+</body>
+</html>
+{% endif %}

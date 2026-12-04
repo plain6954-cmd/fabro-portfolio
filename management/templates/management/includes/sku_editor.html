@@ -1,0 +1,28 @@
+{% load i18n %}
+{{ sku_catalogs|json_script:"sku-catalogs" }}
+<form id="{% if activities.sku.create %}inlineAddSkuForm{% else %}inlineEditSkuForm{% endif %}" class="sku-editor" hidden
+      method="post" data-create-url="{% url 'add_sku' %}" hx-boost="false">
+    {% csrf_token %}
+    <div class="sku-preview">
+        <div><strong data-heading></strong> <span data-progress></span></div>
+        <output id="sku-preview" aria-label="{% translate 'Generated SKU' %}"></output>
+    </div>
+    <div class="sku-draft-text">
+        <div><label for="sku-draft-description">{% translate "Description" %}</label>
+            <span data-mode></span>
+            <button type="button" data-restore title="{% translate 'Use automatic description' %}" aria-label="{% translate 'Use automatic description' %}">
+                <i class="fas fa-rotate-left" aria-hidden="true"></i>
+            </button>
+        </div>
+        <textarea name="description" id="sku-draft-description" maxlength="255" rows="2" placeholder="{% translate 'Filled as you select attributes' %}"></textarea>
+    </div>
+    <div class="sku-draft-actions">
+        <button type="submit" disabled class="sku-tool sku-add-btn" aria-label="{% translate 'Save SKU' %}" title="{% translate 'Save SKU' %}">
+            <i class="fas fa-check" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="sku-tool" data-cancel aria-label="{% translate 'Cancel' %}" title="{% translate 'Cancel' %}">
+            <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div role="alert" class="sku-draft-error"></div>
+</form>

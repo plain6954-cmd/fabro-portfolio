@@ -1,0 +1,449 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}<template data-fabro-page-head>{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+{% endif %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% translate "Upload Vehicle CSV - Fabro Leather" %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <style data-fabro-page-asset>
+        .page-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--dark-text);
+            margin-bottom: 0.5rem;
+        }
+
+        body.light-mode .page-title {
+            color: var(--light-text);
+        }
+
+        .page-subtitle {
+            color: var(--dark-text-secondary);
+            font-size: 1rem;
+        }
+
+        body.light-mode .page-subtitle {
+            color: var(--light-text-secondary);
+        }
+
+        .upload-container {
+            background: var(--dark-surface);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        body.light-mode .upload-container {
+            background: var(--light-surface);
+            border-color: #e2e8f0;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .file-upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 3rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        body.light-mode .file-upload-area {
+            border-color: #cbd5e1;
+        }
+
+        .file-upload-area:hover {
+            border-color: var(--primary-color);
+            background-color: rgba(37, 99, 235, 0.05);
+        }
+
+        .file-upload-area.dragover {
+            border-color: var(--primary-color);
+            background-color: rgba(37, 99, 235, 0.1);
+        }
+
+        .file-upload-icon {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .file-upload-text {
+            color: var(--dark-text-secondary);
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        body.light-mode .file-upload-text {
+            color: var(--light-text-secondary);
+        }
+
+        .file-upload-subtext {
+            color: var(--dark-text-secondary);
+            font-size: 0.875rem;
+            opacity: 0.7;
+        }
+
+        body.light-mode .file-upload-subtext {
+            color: var(--light-text-secondary);
+        }
+
+        .file-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .csv-format {
+            background: var(--dark-card);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        body.light-mode .csv-format {
+            background: var(--light-card);
+            border-color: #f1f5f9;
+        }
+
+        .format-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--dark-text);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        body.light-mode .format-title {
+            color: var(--light-text);
+        }
+
+        .format-example {
+            background: var(--dark-bg);
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            color: var(--dark-text-secondary);
+            overflow-x: auto;
+        }
+
+        body.light-mode .format-example {
+            background: var(--light-surface);
+            color: var(--light-text-secondary);
+        }
+
+        .btn {
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--dark-card);
+            color: var(--dark-text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        body.light-mode .btn-secondary {
+            background: var(--light-card);
+            color: var(--light-text-secondary);
+            border-color: #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: var(--dark-surface);
+            color: var(--dark-text);
+        }
+
+        body.light-mode .btn-secondary:hover {
+            background: var(--light-surface);
+            color: var(--light-text);
+        }
+
+        .messages {
+            margin-bottom: 2rem;
+        }
+
+        .message {
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            white-space: pre-line;
+            line-height: 1.5;
+        }
+
+        .message.success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+
+        .message.warning {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #fcd34d;
+        }
+
+        .message.error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        @media (max-width: 768px) {
+            .page-container {
+                padding: 1rem;
+            }
+
+            .upload-container {
+                padding: 1.5rem;
+            }
+
+            .file-upload-area {
+                padding: 2rem;
+            }
+
+            .file-upload-icon {
+                font-size: 3rem;
+            }
+        }
+    </style>
+{% if is_htmx_request %}</template>{% else %}
+</head>
+<body>
+    {% include 'management/base.html' %}
+{% endif %}
+
+    <div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}">
+    <div class="page-container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-upload" style="color: var(--primary-color);"></i>
+                {% translate "Upload Vehicle CSV" %}
+            </h1>
+            <p class="page-subtitle">{% translate "Bulk import vehicle configurations from CSV file" %}</p>
+        </div>
+
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">
+                        {% if message.tags == 'success' %}
+                            <i class="fas fa-check-circle"></i>
+                        {% elif message.tags == 'warning' %}
+                            <i class="fas fa-exclamation-triangle"></i>
+                        {% elif message.tags == 'error' %}
+                            <i class="fas fa-times-circle"></i>
+                        {% endif %}
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="upload-container">
+            <h2 class="section-title">
+                <i class="fas fa-file-csv"></i>
+                {% translate "Upload CSV File" %}
+            </h2>
+
+            <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                {% csrf_token %}
+                {% if form.csv_file.errors %}
+                    <div class="message error">
+                        <i class="fas fa-times-circle"></i>
+                        {{ form.csv_file.errors|striptags }}
+                    </div>
+                {% endif %}
+
+                <div class="file-upload-area" id="dropZone">
+                    <div class="file-upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <div class="file-upload-text">
+                        <strong>{% translate "Click to upload" %}</strong> {% translate "or drag and drop" %}
+                    </div>
+                    <div class="file-upload-subtext">
+                        {% translate "CSV files only (Max 5MB)" %}
+                    </div>
+                    <input type="file" name="csv_file" id="csvFile" class="file-input" accept=".csv" required>
+                </div>
+
+                <a href="{% url 'car_details' %}" class="btn btn-secondary" {% activity_attrs 'pattern.view' %}>
+                    <i class="fas fa-arrow-left"></i>
+                    {% translate "Back to Vehicle Management" %}
+                </a>
+
+                <button type="submit" class="btn btn-primary" id="uploadBtn">
+                    <i class="fas fa-upload"></i>
+                    {% translate "Upload CSV File" %}
+                </button>
+            </form>
+        </div>
+
+        <div class="csv-format">
+            <h3 class="format-title">
+                <i class="fas fa-info-circle"></i>
+                {% translate "Required CSV Format" %}
+            </h3>
+            <p style="color: var(--dark-text-secondary); margin-bottom: 1rem;">
+                {% translate "Your CSV file must include the following columns in this exact order:" %}
+            </p>
+            <div class="format-example">
+{% translate "brand,model,sub_model,year_start,year_end,number_of_seats,number_of_doors,layout_code BMW,X5,Sport,2020,2025,5,4,BMW_X5_SPORT_20_25 Mercedes,C-Class,Luxury,2019,2024,5,4,MERC_C_LUX_19_24 Audi,A4,-,2021,2026,5,4,AUDI_A4_21_26" %}
+            </div>
+            <p style="color: var(--dark-text-secondary); margin-top: 1rem; font-size: 0.875rem;">
+                <strong>{% translate "Note:" %}</strong> {% translate "Use \"-\" for empty sub_model values. Layout codes must be unique." %}
+            </p>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        const pageScope = window.fabroCreatePageScope();
+
+        // File upload handling
+        const dropZone = document.getElementById('dropZone');
+        const uploadCsvFileInput = document.getElementById('csvFile');
+        const uploadBtn = document.getElementById('uploadBtn');
+
+        // Drag and drop functionality
+        dropZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].name.endsWith('.csv')) {
+                uploadCsvFileInput.files = files;
+                updateUploadArea(files[0]);
+            }
+        });
+
+        // File input change
+        uploadCsvFileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                updateUploadArea(this.files[0]);
+            }
+        });
+
+        function updateUploadArea(file) {
+            const uploadText = dropZone.querySelector('.file-upload-text');
+            const uploadSubtext = dropZone.querySelector('.file-upload-subtext');
+
+            uploadText.innerHTML = `<strong>${file.name}</strong>`;
+            uploadSubtext.textContent = window.FabroI18n.interpolate(
+                window.FabroI18n.gettext('File size: %(size)s MB'),
+                { size: (file.size / 1024 / 1024).toFixed(2) }
+            );
+
+            dropZone.style.borderColor = 'var(--success-color)';
+            dropZone.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+        }
+
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', function() {
+            uploadBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${window.FabroI18n.gettext('Uploading...')}`;
+            uploadBtn.disabled = true;
+        });
+
+        // Add active nav state and auto-dismiss messages
+        window.fabroOnPageLoad(function() {
+            const vehicleLink = document.querySelector('a[href="{% url 'car_details' %}"]');
+            if (vehicleLink) {
+                vehicleLink.classList.add('active');
+            }
+
+            const csvMessages = document.querySelectorAll('.messages .message');
+            if (csvMessages.length > 0) {
+                setTimeout(() => {
+                    csvMessages.forEach(msg => {
+                        msg.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                        msg.style.opacity = '0';
+                        msg.style.transform = 'translateY(-6px)';
+                        setTimeout(() => msg.remove(), 400);
+                    });
+                }, 3000);
+            }
+        });
+
+        if (typeof updateUploadArea === 'function') window.updateUploadArea = updateUploadArea;
+    })();
+    </script>
+    </div>
+{% if not is_htmx_request %}
+</body>
+</html>
+{% endif %}

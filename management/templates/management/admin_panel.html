@@ -1,0 +1,1488 @@
+{% load activity_access %}
+{% load static i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% translate "ERP Admin Suite - Fabro Leather" %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/fabro-global.css' %}?v=20260903-ltr-force-v2" rel="stylesheet">
+    <script>window.FABRO_LANGUAGE = '{{ current_language|default:LANGUAGE_CODE|default:"en"|escapejs }}';</script>
+    <script src="{% url 'javascript-catalog' %}"></script>
+    <script src="{% static 'js/fabro-i18n.js' %}?v=20260903-ltr-force-v2"></script>
+    <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
+    <link rel="stylesheet" href="{% static 'management/css/admin-panel.css' %}?v=20260923-pagination2">
+    <link rel="stylesheet" href="{% static 'management/css/control_tower.css' %}?v=20261104">
+    <script src="{% static 'management/js/gallery_sync.js' %}?v=20261104-interval" defer></script>
+    <script src="{% static 'management/js/control_tower.js' %}?v=20261104-live" defer></script>
+    <link rel="stylesheet" href="{% static 'management/css/user_control_panel.css' %}?v=20261104">
+    <script src="{% static 'management/js/user_control_panel.js' %}?v=20261108-roles" defer></script>
+    <link rel="stylesheet" href="{% static 'management/css/roles.css' %}?v=20261108">
+    <script src="{% static 'management/js/roles.js' %}?v=20261108" defer></script>
+{{ activity_data|json_script:'fabro-activity-data' }}
+{{ activity_sync|json_script:'fabro-activity-sync' }}
+<script src="{% static 'management/js/activity_ui.js' %}?v=20261108-role-hierarchy" defer></script>
+<style>[data-activity][hidden], [data-activity-any][hidden], [data-activity-all][hidden] { display: none !important; }</style>
+</head>
+<body>
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="erp-topbar">
+        <div class="erp-topbar-left">
+            <a href="{% url 'admin_panel' %}" class="erp-logo-brand" {% activity_attrs 'erp.view' %}>
+                <img src="/static/FABRO__BRAND ICON_FINAL_CMYK.png" alt="Fabro">
+                <span>{% translate "FABRO" %}</span>
+                <span class="erp-logo-badge">{% translate "ERP ADMIN" %}</span>
+            </a>
+
+            <!-- Central Sub-Navigation Tabs -->
+            <nav class="erp-topbar-nav">
+                <div class="erp-nav-tab active" onclick="switchErpTab('dashboard')" {% activity_attrs 'erp.control_tower' %}>
+                    <i class="fas fa-chart-pie"></i> {% translate "Dashboard" %}
+                </div>
+                <div class="erp-nav-tab" onclick="switchErpTab('users')" {% activity_attrs 'users.manage' %}>
+                    <i class="fas fa-users"></i> {% translate "Users" %}
+                </div>
+                {% if can_manage_roles %}<div class="erp-nav-tab" onclick="switchErpTab('roles')" {% activity_attrs 'roles.view' %}><i class="fas fa-shield-alt"></i> {% translate 'Roles' %}</div>{% endif %}
+                <div class="erp-nav-tab" onclick="switchErpTab('skus')" {% activity_attrs 'sku.view' %}>
+                    <i class="fas fa-box-open"></i> {% translate "SKUs" %}{% if total_skus_count %} <span style="font-size:0.68rem; background:rgba(88,166,255,0.18); color:#58a6ff; padding:1px 6px; border-radius:10px; margin-left:3px; font-weight:600;">{{ total_skus_count }}</span>{% endif %}
+                </div>
+                <div class="erp-nav-tab" onclick="switchErpTab('brands')" {% activity_attrs 'vehicle.view' %}>
+                    <i class="fas fa-car"></i> {% translate "Vehicle Catalog" %}{% if total_brands_count %} <span style="font-size:0.68rem; background:rgba(188,140,255,0.18); color:#bc8cff; padding:1px 6px; border-radius:10px; margin-left:3px; font-weight:600;">{{ total_brands_count }}</span>{% endif %}
+                </div>
+                <div class="erp-nav-tab" onclick="switchErpTab('master')" {% activity_attrs 'master.view' %}>
+                    <i class="fas fa-sliders-h"></i> {% translate "Master Settings" %}
+                </div>
+                <div class="erp-nav-tab" onclick="switchErpTab('sessions')" {% activity_attrs 'erp.sessions_view' %}>
+                    <i class="fas fa-network-wired"></i> {% translate "Active Sessions" %} <span id="nav-sessions-count" style="font-size:0.68rem; background:rgba(247,120,186,0.18); color:#f778ba; padding:1px 6px; border-radius:10px; margin-left:3px; font-weight:600;">{{ active_sessions_count }}</span>
+                </div>
+                <div class="erp-nav-tab" onclick="switchErpTab('logs')" {% activity_attrs 'reports.activity' %}>
+                    <i class="fas fa-history"></i> {% translate "Activity Logs" %}
+                </div>
+            </nav>
+        </div>
+
+        <div class="erp-topbar-right">
+            <a href="{% url 'complaint_list' %}" class="erp-portal-link" title="{% translate "Return to Main Portal" %}" {% activity_attrs 'complaint.view' %}>
+                <i class="fas fa-arrow-left"></i> <span class="erp-portal-link-text">{% translate "Back to Portal" %}</span>
+            </a>
+            <div class="erp-user-capsule">
+                <div class="erp-avatar-xs">
+                    {% if request.user.workflow_profile.photo %}
+                        <img src="{{ request.user.workflow_profile.photo.url }}" alt="{{ request.user.username }}">
+                    {% else %}
+                        {{ request.user.username|first|upper }}
+                    {% endif %}
+                </div>
+                <span class="erp-user-name">{{ request.user.first_name|default:request.user.username }}</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN ERP WORKSPACE LAYOUT -->
+    <div class="erp-layout-container">
+
+        <!-- LEFT ICON SIDEBAR -->
+        <aside class="erp-icon-sidebar">
+            <button class="erp-sidebar-btn active" id="side-dashboard" onclick="switchErpTab('dashboard')" title="{% translate "Dashboard" %}" {% activity_attrs 'erp.control_tower' %}>
+                <i class="fas fa-chart-pie"></i>
+                <span>{% translate "Dash" %}</span>
+            </button>
+            <button class="erp-sidebar-btn" id="side-users" onclick="switchErpTab('users')" title="{% translate "User Directory" %}" {% if not access_recovery_only %}{% activity_attrs 'users.manage' %}{% endif %}>
+                <i class="fas fa-users"></i>
+                <span>{% translate "Users" %}</span>
+            </button>
+            {% if can_manage_roles %}<button type="button" class="erp-sidebar-btn" id="side-roles" onclick="switchErpTab('roles')" title="{% translate 'Roles' %}" {% activity_attrs 'roles.view' %}><i class="fas fa-shield-alt"></i><span>{% translate 'Roles' %}</span></button>{% endif %}
+            <button class="erp-sidebar-btn" id="side-skus" onclick="switchErpTab('skus')" title="{% translate "SKU Catalog" %}" {% activity_attrs 'sku.view' %}>
+                <i class="fas fa-box-open"></i>
+                <span>{% translate "SKUs" %}</span>
+            </button>
+            <button class="erp-sidebar-btn" id="side-brands" onclick="switchErpTab('brands')" title="{% translate "Vehicle Brands & Models" %}" {% activity_attrs 'vehicle.view' %}>
+                <i class="fas fa-car"></i>
+                <span>{% translate "Brands" %}</span>
+            </button>
+            <button class="erp-sidebar-btn" id="side-master" onclick="switchErpTab('master')" title="{% translate "Master Settings" %}" {% activity_attrs 'master.view' %}>
+                <i class="fas fa-sliders-h"></i>
+                <span>{% translate "Master" %}</span>
+            </button>
+            <button class="erp-sidebar-btn" id="side-sessions" onclick="switchErpTab('sessions')" title="{% translate "Active Sessions" %}" {% activity_attrs 'erp.sessions_view' %}>
+                <i class="fas fa-network-wired"></i>
+                <span>{% translate "Sessions" %}</span>
+            </button>
+            <button class="erp-sidebar-btn" id="side-logs" onclick="switchErpTab('logs')" title="{% translate "Activity Logs" %}" {% activity_attrs 'reports.activity' %}>
+                <i class="fas fa-history"></i>
+                <span>{% translate "Logs" %}</span>
+            </button>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="erp-workspace">
+
+            <!-- ========================================================
+                 TAB 1: DEFAULT MINIMAL DASHBOARD
+                 ======================================================== -->
+            <div id="tab-dashboard" class="erp-tab-pane active" {% activity_attrs 'erp.control_tower' %}>
+                <div class="erp-dashboard-pane">
+
+                    <!-- 6 Essential Metric Tiles -->
+                    <div class="erp-stats-grid-6">
+                        <div class="erp-stat-tile">
+                            <div>
+                                <div class="erp-stat-number">{{ total_users_count }}</div>
+                                <div class="erp-stat-label">{% translate "Total Users" %}</div>
+                            </div>
+                            <div class="erp-stat-icon-wrapper"><i class="fas fa-users"></i></div>
+                        </div>
+
+                        <div class="erp-stat-tile" style="border-left-color: #2ea043;">
+                            <div>
+                                <div class="erp-stat-number" style="color: #3fb950;">{{ active_users_count }}</div>
+                                <div class="erp-stat-label">{% translate "Active Users Online" %}</div>
+                            </div>
+                            <div class="erp-stat-icon-wrapper" style="background: rgba(46, 160, 67, 0.15); color: #3fb950;">
+                                <i class="fas fa-user-check"></i>
+                            </div>
+                        </div>
+
+                        <div class="erp-stat-tile" style="border-left-color: #388bfd;">
+                            <div>
+                                <div class="erp-stat-number" style="color: #58a6ff;">{{ total_complaints_count }}</div>
+                                <div class="erp-stat-label">{% translate "Total Complaints" %}</div>
+                            </div>
+                            <div class="erp-stat-icon-wrapper" style="background: rgba(56, 139, 253, 0.15); color: #58a6ff;">
+                                <i class="fas fa-clipboard-list"></i>
+                            </div>
+                        </div>
+
+                        <div class="erp-stat-tile" style="border-left-color: #a371f7;">
+                            <div>
+                                <div class="erp-stat-number" style="color: #bc8cff;">{{ complaints_resolved_count }}</div>
+                                <div class="erp-stat-label">{% translate "Complaints Resolved" %}</div>
+                            </div>
+                            <div class="erp-stat-icon-wrapper" style="background: rgba(163, 113, 247, 0.15); color: #bc8cff;">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                        </div>
+
+                        <div class="erp-stat-tile" style="border-left-color: #d29922;">
+                            <div>
+                                <div class="erp-stat-number" style="color: #e3b341;">{{ complaints_in_progress_count }}</div>
+                                <div class="erp-stat-label">{% translate "Active Workflow" %}</div>
+                            </div>
+                            <div class="erp-stat-icon-wrapper" style="background: rgba(210, 153, 34, 0.15); color: #e3b341;">
+                                <i class="fas fa-spinner"></i>
+                            </div>
+                        </div>
+
+                        <div class="erp-stat-tile" style="border-left-color: #f778ba;">
+                            <div>
+                                <div class="erp-stat-number" style="color: #f778ba;">{{ active_sessions_count }}</div>
+                                <div class="erp-stat-label">{% translate "Active Sessions" %}</div>
+                            </div>
+                            <div class="erp-stat-icon-wrapper" style="background: rgba(247, 120, 186, 0.15); color: #f778ba;">
+                                <i class="fas fa-wifi"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% include 'management/includes/admin_control_tower.html' %}
+
+                </div>
+            </div>
+
+            <!-- ========================================================
+                 TAB 2: USERS DIRECTORY (Kanban & List with Faceted Filter)
+                 ======================================================== -->
+            <div id="tab-users" class="erp-tab-pane" {% if not access_recovery_only %}{% activity_attrs 'users.manage' %}{% endif %}>
+
+                <!-- Action Subheader -->
+                <div class="erp-action-subheader">
+                    <div class="erp-subheader-left">
+                        {% if not access_recovery_only %}<button class="btn-erp-new" onclick="openCreateUserModal()" {% activity_attrs 'users.create' %}>
+                            <i class="fas fa-plus"></i> {% translate "New" %}
+                        </button>{% endif %}
+                        <span class="erp-module-title">
+                            <i class="fas fa-address-book" style="color: #ff6b77;"></i> {% translate "Users" %}
+                        </span>
+                    </div>
+
+                    <div class="erp-search-container">
+                        <i class="fas fa-search erp-search-icon"></i>
+                        <input type="text" id="userSearchInput" class="erp-search-input" placeholder="{% translate "Search by name, username, email, phone, role..." %}" oninput="filterUserCards()" autocomplete="off">
+                        <button type="button" id="clearUserSearchBtn" class="erp-search-clear-btn" onclick="clearUserSearch()" aria-label="{% translate "Clear search" %}" title="{% translate "Clear search" %}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <div class="erp-subheader-right">
+                        <span class="erp-record-counter" id="recordCounter">{% if section == 'users' %}1-{{ users|length }} / {{ total_users_count }}{% else %}{% translate "Loading..." %}{% endif %}</span>
+                        <div class="erp-view-switcher">
+                            <button class="erp-view-btn active" id="view-kanban-btn" onclick="toggleUsersView('kanban')" title="{% translate "Kanban Card View" %}">
+                                <i class="fas fa-th-large"></i>
+                            </button>
+                            <button class="erp-view-btn" id="view-list-btn" onclick="toggleUsersView('list')" title="{% translate "List Table View" %}">
+                                <i class="fas fa-list"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Workspace (Filters + Grid) -->
+                <div class="erp-users-workspace-body">
+
+                    <!-- Left Faceted Filter Drawer -->
+                    <aside class="erp-filter-pane">
+                        <div>
+                            <div class="erp-filter-section-title"><i class="fas fa-user-tag"></i> {% translate "Role" %}</div>
+                            <div class="erp-filter-list">
+                                <div class="erp-filter-item active" data-filter-type="role" data-filter-val="all" onclick="applyFacetedFilter('role', 'all', this)">
+                                    <span>{% translate "All Roles" %}</span>
+                                    <span class="erp-filter-count">{{ total_users_count }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="country_executive" onclick="applyFacetedFilter('role', 'country_executive', this)">
+                                    <span>{% translate "Country Executive" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.country_executive }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="factory_executive" onclick="applyFacetedFilter('role', 'factory_executive', this)">
+                                    <span>{% translate "Factory Executive" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.factory_executive }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="factory_viewer" onclick="applyFacetedFilter('role', 'factory_viewer', this)">
+                                    <span>{% translate "Factory Viewer" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.factory_viewer }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="factory_complaint_registrar" onclick="applyFacetedFilter('role', 'factory_complaint_registrar', this)">
+                                    <span>{% translate "Factory Complaint Registrar" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.factory_complaint_registrar }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="freelance_3d_designer" onclick="applyFacetedFilter('role', 'freelance_3d_designer', this)">
+                                    <span>{% translate "3D Designer Freelancer" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.freelance_3d_designer }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="PM" onclick="applyFacetedFilter('role', 'PM', this)">
+                                    <span>{% translate "PM" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.PM }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="OM" onclick="applyFacetedFilter('role', 'OM', this)">
+                                    <span>{% translate "OM" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.OM }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="CAD" onclick="applyFacetedFilter('role', 'CAD', this)">
+                                    <span>{% translate "CAD" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.CAD }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="PTM" onclick="applyFacetedFilter('role', 'PTM', this)">
+                                    <span>{% translate "PTM" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.PTM }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="ED" onclick="applyFacetedFilter('role', 'ED', this)">
+                                    <span>{% translate "ED" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.ED }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="MD" onclick="applyFacetedFilter('role', 'MD', this)">
+                                    <span>{% translate "MD" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.MD }}</span>
+                                </div>
+                                <div class="erp-filter-item" data-filter-type="role" data-filter-val="admin" onclick="applyFacetedFilter('role', 'admin', this)">
+                                    <span>{% translate "Admin" %}</span>
+                                    <span class="erp-filter-count">{{ role_counts.admin }}</span>
+                                </div>
+                                {% for activity_role in custom_activity_roles %}<div class="erp-filter-item" data-filter-type="role" data-filter-val="activity:{{ activity_role.pk }}" onclick="applyFacetedFilter('role', 'activity:{{ activity_role.pk }}', this)"><span>{{ activity_role.name }}</span><span class="erp-filter-count">{{ activity_role.user_count }}</span></div>{% endfor %}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="erp-filter-section-title"><i class="fas fa-globe"></i> {% translate "Country" %}</div>
+                            <div class="erp-filter-list">
+                                <div class="erp-filter-item active" data-filter-type="country" data-filter-val="all" onclick="applyFacetedFilter('country', 'all', this)">
+                                    <span>{% translate "All Countries" %}</span>
+                                    <span class="erp-filter-count">{{ total_users_count }}</span>
+                                </div>
+                                {% for country in workflow_countries %}
+                                <div class="erp-filter-item" data-filter-type="country" data-filter-val="{{ country.id }}" onclick="applyFacetedFilter('country', '{{ country.id }}', this)">
+                                    <span>{{ country.name }}</span>
+                                    <span class="erp-filter-count">{{ country.user_count|default:"0" }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </aside>
+
+                    <!-- Users Kanban / List Pane -->
+                    <section class="erp-users-content-pane">
+
+                        <!-- 1. Kanban View -->
+                        <div id="users-kanban-view" class="erp-kanban-grid">
+                            {% for u in users %}
+                            <div class="erp-user-card"
+                                 data-user-id="{{ u.id }}"
+                                 data-username="{{ u.username }}"
+                                 data-email="{{ u.email }}"
+                                 data-first-name="{{ u.first_name }}"
+                                 data-last-name="{{ u.last_name }}"
+                                 data-full-name="{{ u.first_name }} {{ u.last_name }}"
+                                 data-phone="{{ u.workflow_profile.phone_number|default:'' }}"
+                                 data-role="{{ u.workflow_profile.activity_role_value }}"
+                                 data-role-display="{{ u.workflow_profile.activity_role_label|default:'User' }}"
+                                 data-country-id="{{ u.workflow_profile.country_id|default:'' }}"
+                                 data-country-name="{{ u.workflow_profile.country.name|default:'' }}"
+                                 data-department="{{ u.workflow_profile.department|default:'' }}"
+                                 data-can-factory="{% if u.workflow_profile.can_receive_factory_assignments %}1{% else %}0{% endif %}"
+                                 data-is-staff="{% if u.is_staff %}1{% else %}0{% endif %}"
+                                 data-is-superuser="{% if u.is_superuser %}1{% else %}0{% endif %}"
+                                 onclick="openEditUserCard(this)">
+
+                                <!-- Card Avatar -->
+                                <div class="erp-card-avatar">
+                                    {% if u.workflow_profile.photo %}
+                                        <img src="{{ u.workflow_profile.photo.url }}" alt="{{ u.username }}">
+                                    {% else %}
+                                        {{ u.first_name|default:u.username|first|upper }}
+                                    {% endif %}
+                                </div>
+
+                                <!-- Card Details -->
+                                <div class="erp-card-body">
+                                    <div class="erp-card-name-row">
+                                        <span class="erp-card-name">
+                                            {% if u.first_name or u.last_name %}
+                                                {{ u.first_name }} {{ u.last_name }}
+                                            {% else %}
+                                                {{ u.username }}
+                                            {% endif %}
+                                        </span>
+                                        {% if u.is_online %}
+                                            <span class="erp-online-dot" title="{% translate "Online Now" %}"></span>
+                                        {% else %}
+                                            <span class="erp-offline-dot" title="{% translate "Offline" %}"></span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="erp-card-role-title">
+                                        {{ u.workflow_profile.activity_role_label|default:"User" }}
+                                    </div>
+
+                                    <div class="erp-card-info-item">
+                                        <i class="fas fa-envelope"></i>
+                                        <span>{{ u.email|default:"No email set" }}</span>
+                                    </div>
+
+                                    <div class="erp-card-info-item">
+                                        <i class="fas fa-phone"></i>
+                                        <span>{{ u.workflow_profile.phone_number|default:"No phone" }}</span>
+                                    </div>
+
+                                    <div class="erp-card-footer-tags">
+                                        {% if u.workflow_profile.country %}
+                                            <span class="erp-card-tag">
+                                                {% if u.workflow_profile.country_flag_url %}
+                                                    <img src="{{ u.workflow_profile.country_flag_url }}" style="width:12px; height:8px; vertical-align:middle;" alt="Flag">
+                                                {% endif %}
+                                                {{ u.workflow_profile.country.name }}
+                                            </span>
+                                        {% endif %}
+                                        {% if u.is_superuser %}
+                                            <span class="erp-card-tag admin">{% translate "Superuser" %}</span>
+                                        {% elif u.is_staff %}
+                                            <span class="erp-card-tag">{% translate "Staff" %}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            {% if section == 'users' %}
+                            <p style="color: var(--erp-text-dim); text-align: center; grid-column: 1/-1; padding: 40px;">{% translate "No users found." %}</p>
+                            {% else %}
+                            <div class="erp-loading-placeholder" style="text-align: center; padding: 60px 20px; grid-column: 1/-1; color: var(--erp-text-dim);">
+                                <i class="fas fa-circle-notch fa-spin" style="font-size: 2rem; color: #ff6b77; margin-bottom: 12px; display: inline-block;"></i>
+                                <p style="font-size: 0.95rem; font-weight: 500; margin: 0;">{% translate "Loading users directory..." %}</p>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                        <p id="userFilterEmptyState" hidden style="color: var(--erp-text-dim); text-align: center; padding: 40px;">{% translate "No users match the current filters." %}</p>
+
+                        <!-- 2. Table List View -->
+                        <div id="users-list-view" class="erp-table-pane" style="display: none;">
+                            <table class="erp-admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>{% translate "User" %}</th>
+                                        <th>{% translate "Full Name" %}</th>
+                                        <th>{% translate "Role" %}</th>
+                                        <th>{% translate "Email" %}</th>
+                                        <th>{% translate "Phone" %}</th>
+                                        <th>{% translate "Country" %}</th>
+                                        <th>{% translate "Status" %}</th>
+                                        <th>{% translate "Actions" %}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for u in users %}
+                                    <tr class="erp-user-table-row" data-user-id="{{ u.id }}" onclick="openEditUserCardById('{{ u.id }}')" style="cursor: pointer;">
+                                        <td>
+                                            <div style="display: flex; align-items: center; gap: 6px;">
+                                                <div class="erp-avatar-xs">
+                                                    {% if u.workflow_profile.photo %}
+                                                        <img src="{{ u.workflow_profile.photo.url }}" alt="{{ u.username }}">
+                                                    {% else %}
+                                                        {{ u.username|first|upper }}
+                                                    {% endif %}
+                                                </div>
+                                                <strong>{{ u.username }}</strong>
+                                            </div>
+                                        </td>
+                                        <td>{{ u.first_name }} {{ u.last_name }}</td>
+                                        <td>
+                                            <span style="color: #ff6b77; font-weight: 700;">
+                                                {{ u.workflow_profile.activity_role_label|default:"User" }}
+                                            </span>
+                                        </td>
+                                        <td>{{ u.email|default:"—" }}</td>
+                                        <td>{{ u.workflow_profile.phone_number|default:"—" }}</td>
+                                        <td>{{ u.workflow_profile.country.name|default:"—" }}</td>
+                                        <td>
+                                            {% if u.is_online %}
+                                                <span style="color: #3fb950; font-weight: 600;">{% translate "● Online" %}</span>
+                                            {% else %}
+                                                <span style="color: var(--erp-text-dim);">{% translate "Offline" %}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button class="btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.72rem;">{% translate "Edit" %}</button>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    {% if section == 'users' %}
+                                    <tr><td colspan="8" style="text-align: center; padding: 30px; color: var(--erp-text-dim);">{% translate "No users found." %}</td></tr>
+                                    {% else %}
+                                    <tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--erp-text-dim);"><i class="fas fa-circle-notch fa-spin" style="color: #ff6b77; margin-right: 8px;"></i>{% translate "Loading users directory..." %}</td></tr>
+                                    {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </section>
+                </div>
+                {% if active_tab == 'users' and section_page_obj and section_page_obj.has_other_pages %}
+                {% include 'management/includes/admin_section_pagination.html' with page_obj=section_page_obj pagination_bubbles=section_pagination_bubbles tab_key='users' %}
+                {% endif %}
+            </div>
+
+            <!-- ========================================================
+                 TAB 3: SKUs MASTER
+                 ======================================================== -->
+            {% if can_manage_roles %}<div id="tab-roles" class="erp-tab-pane" {% activity_attrs 'roles.view' %}>{% include 'management/includes/roles_workspace.html' %}</div>{% endif %}
+            <div id="tab-skus" class="erp-tab-pane">
+                <div class="erp-action-subheader">
+                    <span class="erp-module-title"><i class="fas fa-box-open" style="color: #58a6ff;"></i> {% translate "SKU Master Catalog" %}{% if total_skus_count %} <span style="font-size:0.8rem; color:var(--erp-text-muted); font-weight:normal;">({{ total_skus_count }})</span>{% endif %}</span>
+                    <a href="{% url 'add_sku' %}" class="btn-erp-new" style="text-decoration:none;" {% activity_attrs 'sku.view' %}><i class="fas fa-plus"></i> {% translate "Add SKU" %}</a>
+                </div>
+                <div style="flex:1; overflow-y:auto; padding:1rem;">
+                    <table class="erp-admin-table">
+                        <thead>
+                            <tr>
+                                <th>{% translate "SKU Code" %}</th>
+                                <th>{% translate "Description" %}</th>
+                                <th>{% translate "Region" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sku in skus %}
+                            <tr>
+                                <td><code>{{ sku.code }}</code></td>
+                                <td>{{ sku.description }}</td>
+                                <td>{{ sku.region.name|default:"—" }}</td>
+                            </tr>
+                            {% empty %}
+                            {% if active_tab == 'skus' %}
+                            <tr><td colspan="3" style="text-align:center; color: var(--erp-text-dim); padding:20px;">{% translate "No SKUs found." %}</td></tr>
+                            {% else %}
+                            <tr><td colspan="3" style="text-align:center; padding: 40px;"><div class="erp-loading-placeholder" style="display:inline-flex; align-items:center; gap:0.6rem; color: var(--erp-text-muted); font-size: 0.95rem;"><i class="fas fa-circle-notch fa-spin"></i> {% translate "Loading SKU catalog..." %}</div></td></tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if active_tab == 'skus' and section_page_obj and section_page_obj.has_other_pages %}
+                {% include 'management/includes/admin_section_pagination.html' with page_obj=section_page_obj pagination_bubbles=section_pagination_bubbles tab_key='skus' %}
+                {% endif %}
+            </div>
+
+            <!-- ========================================================
+                 TAB 4: VEHICLE BRANDS & MODELS
+                 ======================================================== -->
+            <div id="tab-brands" class="erp-tab-pane">
+                <div class="erp-action-subheader">
+                    <span class="erp-module-title"><i class="fas fa-car" style="color: #bc8cff;"></i> {% translate "Vehicle Brands & Models" %}{% if total_brands_count %} <span style="font-size:0.8rem; color:var(--erp-text-muted); font-weight:normal;">({{ total_brands_count }})</span>{% endif %}</span>
+                    <a href="{% url 'car_details' %}" class="btn-erp-new" style="text-decoration:none;" {% activity_attrs 'pattern.view' %}><i class="fas fa-car-side"></i> {% translate "Manage Catalog" %}</a>
+                </div>
+                <div style="flex:1; overflow-y:auto; padding:1rem;">
+                    <div class="erp-brands-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;" aria-live="polite">
+                        {% for brand in brands %}
+                        <details class="erp-dash-card" data-vehicle-brand="{{ brand.id }}" hx-get="{% url 'admin_brand_tree' brand.id %}" hx-trigger="toggle once" hx-target="find .brand-tree" hx-swap="innerHTML">
+                            <summary style="display:flex; align-items:center; gap:0.75rem; cursor:pointer; list-style:none;">
+                                {% if brand.logo %}
+                                    <img src="{{ brand.logo.url }}" style="height:32px; width:auto; object-fit:contain;" alt="{{ brand.name }}">
+                                {% else %}
+                                    <div class="erp-avatar-xs"><i class="fas fa-car"></i></div>
+                                {% endif %}
+                                <strong>{{ brand.name }}</strong>
+                                <span style="margin-left:auto; font-size:.75rem; color:var(--erp-text-muted);">{{ brand.model_total }} {% translate "models" %}</span>
+                            </summary>
+                            <div class="brand-tree" style="font-size:0.75rem; color:var(--erp-text-muted);"><p>{% translate "Open to load models." %}</p></div>
+                        </details>
+                        {% empty %}
+                        {% if active_tab == 'brands' %}
+                        <p style="color:var(--erp-text-dim); text-align:center; padding:20px;">{% translate "No brands found." %}</p>
+                        {% else %}
+                        <div class="erp-loading-placeholder" style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:center; gap:0.6rem; padding: 48px; color: var(--erp-text-muted); font-size: 0.95rem;">
+                            <i class="fas fa-circle-notch fa-spin"></i> {% translate "Loading vehicle catalog..." %}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% if active_tab == 'brands' and section_page_obj and section_page_obj.has_other_pages %}
+                {% include 'management/includes/admin_section_pagination.html' with page_obj=section_page_obj pagination_bubbles=section_pagination_bubbles tab_key='brands' %}
+                {% endif %}
+            </div>
+
+            <!-- ========================================================
+                 TAB 5: MASTER SETTINGS
+                 ======================================================== -->
+            <div id="tab-master" class="erp-tab-pane">
+                <div class="erp-action-subheader">
+                    <span class="erp-module-title"><i class="fas fa-sliders-h" style="color: #e3b341;"></i> {% translate "Master Settings" %}</span>
+                    <a href="{% url 'master_settings' %}" class="btn-erp-new" style="text-decoration:none;" {% activity_attrs 'master.view' %}><i class="fas fa-external-link-alt"></i> {% translate "Manage Master Settings" %}</a>
+                </div>
+                <div style="flex:1; overflow-y:auto; padding:1rem;">
+                    <table class="erp-admin-table">
+                        <thead>
+                            <tr>
+                                <th>{% translate "Category" %}</th>
+                                <th>{% translate "Setting Name" %}</th>
+                                <th>{% translate "Flag / Detail" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for setting in master_settings %}
+                            <tr>
+                                <td><span class="erp-card-tag">{{ setting.category }}</span></td>
+                                <td><strong>{{ setting.name }}</strong></td>
+                                <td>
+                                    {% if setting.flag_url %}
+                                        <img src="{{ setting.flag_url }}" style="width:16px; height:11px; vertical-align:middle;" alt="Flag">
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            {% if active_tab == 'master' %}
+                            <tr><td colspan="3" style="text-align:center; color: var(--erp-text-dim); padding:20px;">{% translate "No master settings found." %}</td></tr>
+                            {% else %}
+                            <tr><td colspan="3" style="text-align:center; padding: 40px;"><div class="erp-loading-placeholder" style="display:inline-flex; align-items:center; gap:0.6rem; color: var(--erp-text-muted); font-size: 0.95rem;"><i class="fas fa-circle-notch fa-spin"></i> {% translate "Loading master settings..." %}</div></td></tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ========================================================
+                 TAB 6: ACTIVE SESSIONS
+                 ======================================================== -->
+            <div id="tab-sessions" class="erp-tab-pane" data-access-fragment="admin-sessions" data-access-keys="erp.sessions_view erp.sessions_terminate" {% activity_attrs 'erp.sessions_view' %}>
+                <div class="erp-action-subheader">
+                    <span class="erp-module-title"><i class="fas fa-network-wired" style="color: #f778ba;"></i> {% blocktranslate with count=active_sessions_count %}Live Active User Sessions ({{ count }}){% endblocktranslate %}</span>
+                    {% if active_sessions|length > 1 %}
+                    <form method="post" action="{% url 'terminate_all_sessions' %}" style="display:inline;" {% activity_attrs 'erp.sessions_terminate' %}>
+                        {% csrf_token %}
+                        <button type="submit" class="btn-danger" onclick="return confirm(window.FabroI18n.gettext('Terminate all other user sessions?'));">
+                            {% translate "Terminate Other Sessions" %}
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div style="flex:1; overflow-y:auto; padding:1rem;">
+                    <table class="erp-admin-table">
+                        <thead>
+                            <tr>
+                                <th>{% translate "User" %}</th>
+                                <th>{% translate "Login Time" %}</th>
+                                <th>{% translate "IP Address" %}</th>
+                                <th>{% translate "Actions" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for session in active_sessions %}
+                            <tr>
+                                <td><strong>{{ session.user.username }}</strong></td>
+                                <td>{{ session.login_time }}</td>
+                                <td><code>{{ session.ip }}</code></td>
+                                <td>
+                                    {% if session.session_key == request.session.session_key %}
+                                        <span style="color: #3fb950; font-weight: 700;">{% translate "CURRENT SESSION" %}</span>
+                                    {% else %}
+                                        <form method="post" action="{% url 'terminate_session' session.session_key %}" style="display:inline;" {% activity_attrs 'erp.sessions_terminate' %}>
+                                             {% csrf_token %}
+                                            <button type="submit" class="btn-danger" onclick="return confirm(window.FabroI18n.gettext('Kick this user session?'));">{% translate "Terminate" %}</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            {% if active_tab == 'sessions' or active_tab == 'dashboard' %}
+                            <tr><td colspan="4" style="text-align: center; color: var(--erp-text-dim); padding: 15px;">{% translate "No active sessions." %}</td></tr>
+                            {% else %}
+                            <tr><td colspan="4" style="text-align:center; padding: 40px;"><div class="erp-loading-placeholder" style="display:inline-flex; align-items:center; gap:0.6rem; color: var(--erp-text-muted); font-size: 0.95rem;"><i class="fas fa-circle-notch fa-spin"></i> {% translate "Loading active sessions..." %}</div></td></tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if active_tab == 'sessions' and section_page_obj and section_page_obj.has_other_pages %}
+                {% include 'management/includes/admin_section_pagination.html' with page_obj=section_page_obj pagination_bubbles=section_pagination_bubbles tab_key='sessions' %}
+                {% endif %}
+            </div>
+
+            <!-- ========================================================
+                 TAB 7: ACTIVITY LOGS
+                 ======================================================== -->
+            <div id="tab-logs" class="erp-tab-pane" {% activity_attrs 'reports.activity' %}>
+                <div class="erp-action-subheader">
+                    <span class="erp-module-title"><i class="fas fa-history" style="color: #e63946;"></i> {% translate "Audit & Activity Logs" %}</span>
+                </div>
+                <div style="flex:1; overflow-y:auto; padding:1rem;">
+                    <table class="erp-admin-table">
+                        <thead>
+                            <tr>
+                                <th>{% translate "Timestamp" %}</th>
+                                <th>{% translate "User" %}</th>
+                                <th>{% translate "Action" %}</th>
+                                <th>{% translate "Object Type" %}</th>
+                                <th>{% translate "Object Detail" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in activity_logs %}
+                            <tr>
+                                <td><span style="color:var(--erp-text-muted);">{{ log.timestamp|date:"Y-m-d H:i:s" }}</span></td>
+                                <td><strong>{{ log.user.username }}</strong></td>
+                                <td><span class="erp-card-tag">{{ log.action }}</span></td>
+                                <td>{{ log.object_type }}</td>
+                                <td><code>{{ log.object_name }}</code></td>
+                            </tr>
+                            {% empty %}
+                            {% if active_tab == 'logs' %}
+                            <tr><td colspan="5" style="text-align:center; color: var(--erp-text-dim); padding:20px;">{% translate "No activity logs found." %}</td></tr>
+                            {% else %}
+                            <tr><td colspan="5" style="text-align:center; padding: 40px;"><div class="erp-loading-placeholder" style="display:inline-flex; align-items:center; gap:0.6rem; color: var(--erp-text-muted); font-size: 0.95rem;"><i class="fas fa-circle-notch fa-spin"></i> {% translate "Loading activity logs..." %}</div></td></tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if active_tab == 'logs' and section_page_obj and section_page_obj.has_other_pages %}
+                {% include 'management/includes/admin_section_pagination.html' with page_obj=section_page_obj pagination_bubbles=section_pagination_bubbles tab_key='logs' %}
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    {% include 'management/includes/user_control_panel.html' %}
+
+    <!-- Hidden Delete Form -->
+    <form id="deleteUserForm" method="post" action="{% url 'delete_user' %}" style="display:none;">
+        {% csrf_token %}
+        <input type="hidden" name="user_id" id="deleteUserIdInput">
+    </form>
+
+    <!-- Floating ERP Toasts (Auto-Dismiss) -->
+    {% if messages %}
+    <div class="erp-toast-container" id="erpToastContainer">
+        {% for message in messages %}
+        {% if 'edit-user-feedback' not in message.tags %}
+        <div class="erp-toast {{ message.tags }}">
+            <i class="fas {% if 'error' in message.tags %}fa-exclamation-circle{% else %}fa-check-circle{% endif %}" style="color: {% if 'error' in message.tags %}#ff6b77{% else %}#3fb950{% endif %}; font-size: 0.95rem;"></i>
+            <span class="erp-toast-message">{{ message }}</span>
+            <button type="button" class="erp-toast-close" onclick="dismissErpToast(this)" aria-label="{% translate "Dismiss message" %}" title="{% translate "Dismiss message" %}">×</button>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <script>
+    // Faceted Filter State
+    window.erpActiveFilters = {
+        role: 'all',
+        country: 'all'
+    };
+    window.erpLoadedSections = new Set(['{{ active_tab|default:"dashboard"|escapejs }}']);
+    window.erpLoadedSectionPages = new Map([['{{ active_tab|default:"dashboard"|escapejs }}', new URLSearchParams(window.location.search).get('section_page') || '1']]);
+    window.erpSectionRequests = new Map();
+
+    function initAdminPanel() {
+        // Restore tab from URL hash, server active_tab, or localStorage
+        let initialTab = 'dashboard';
+        const hashTab = window.location.hash ? window.location.hash.replace('#', '') : '';
+        const serverTab = '{{ active_tab|default:"" }}';
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasExplicitQuery = urlParams.has('section');
+
+        if (hasExplicitQuery && serverTab) {
+            initialTab = serverTab;
+        } else if (hashTab && document.getElementById('tab-' + hashTab)) {
+            initialTab = hashTab;
+        } else if (localStorage.getItem('fabro_erp_active_tab') && document.getElementById('tab-' + localStorage.getItem('fabro_erp_active_tab'))) {
+            initialTab = localStorage.getItem('fabro_erp_active_tab');
+        } else if (serverTab) {
+            initialTab = serverTab;
+        }
+        switchErpTab(initialTab, { historyMode: 'replace', preservePage: hasExplicitQuery });
+
+        const editUserToReopen = '{{ edit_user_id|default:""|escapejs }}';
+        if (editUserToReopen) {
+            const reopenUserControls = () => { switchErpTab('users'); window.fabroUserControl.open(editUserToReopen); };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reopenUserControls, {once: true});
+            else reopenUserControls();
+        }
+
+        restoreUserFilters();
+        filterUserCards();
+
+        // Auto-dismiss floating ERP toasts after 3 seconds
+        const erpToasts = document.querySelectorAll('.erp-toast');
+        erpToasts.forEach(toast => {
+            setTimeout(() => {
+                toast.classList.add('fade-out');
+                setTimeout(() => {
+                    toast.remove();
+                    const container = document.getElementById('erpToastContainer');
+                    if (container && !container.querySelector('.erp-toast')) {
+                        container.remove();
+                    }
+                }, 400);
+            }, 3000);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAdminPanel);
+    } else {
+        initAdminPanel();
+    }
+
+    function dismissErpToast(button) {
+        const toast = button.closest('.erp-toast');
+        if (!toast) return;
+        toast.remove();
+        const container = document.getElementById('erpToastContainer');
+        if (container && !container.querySelector('.erp-toast')) {
+            container.remove();
+        }
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        const icon = btn.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            if (icon) {
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            }
+        } else {
+            input.type = 'password';
+            if (icon) {
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    }
+
+    // Tab Switching
+    async function switchErpTab(tabKey, { historyMode = 'push', preservePage = false, skipLoad = false } = {}) {
+        if (!tabKey) tabKey = 'dashboard';
+        tabKey = tabKey.replace(/^#/, '');
+        if (window.erpActiveTab === 'roles' && tabKey !== 'roles' && window.fabroRoles && !window.fabroRoles.confirmLeave()) return;
+
+        const targetPane = document.getElementById('tab-' + tabKey);
+        if (!targetPane) return;
+
+        window.erpActiveTab = tabKey;
+        for (const [pendingTab, controller] of window.erpSectionRequests) {
+            if (pendingTab !== tabKey) controller.abort();
+        }
+
+        document.querySelectorAll('.erp-tab-pane').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.erp-nav-tab').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.erp-sidebar-btn').forEach(el => el.classList.remove('active'));
+
+        targetPane.classList.add('active');
+        localStorage.setItem('fabro_erp_active_tab', tabKey);
+
+        if (historyMode !== 'none') {
+            const currentUrl = new URL(window.location.href);
+            if (tabKey === 'dashboard') {
+                currentUrl.searchParams.delete('section');
+            } else {
+                currentUrl.searchParams.set('section', tabKey);
+            }
+            if (!preservePage) currentUrl.searchParams.delete('section_page');
+            currentUrl.hash = tabKey;
+            const nextUrl = currentUrl.pathname + currentUrl.search + currentUrl.hash;
+            if (nextUrl !== window.location.pathname + window.location.search + window.location.hash) {
+                window.history[historyMode === 'replace' ? 'replaceState' : 'pushState']({ tab: tabKey }, '', nextUrl);
+            }
+        }
+
+        const sideBtn = document.getElementById('side-' + tabKey);
+        if (sideBtn) {
+            sideBtn.classList.add('active');
+            if (window.innerWidth <= 768 && typeof sideBtn.scrollIntoView === 'function') {
+                sideBtn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+            }
+        }
+
+        document.querySelectorAll('.erp-topbar-nav .erp-nav-tab').forEach(tab => {
+            if (tab.getAttribute('onclick') && tab.getAttribute('onclick').includes(tabKey)) {
+                tab.classList.add('active');
+            }
+        });
+
+        if (tabKey === 'roles') { await window.fabroRoles?.open(); return; }
+        if (!skipLoad && tabKey !== 'dashboard' && (!window.erpLoadedSections.has(tabKey) || (!preservePage && window.erpLoadedSectionPages.get(tabKey) !== '1'))) {
+            targetPane.setAttribute('aria-busy', 'true');
+            const controller = new AbortController();
+            window.erpSectionRequests.get(tabKey)?.abort();
+            window.erpSectionRequests.set(tabKey, controller);
+
+            // Display loading placeholder while network request is in flight
+            const existingPlaceholder = targetPane.querySelector('.erp-loading-placeholder');
+            if (!existingPlaceholder) {
+                if (tabKey === 'brands') {
+                    const grid = targetPane.querySelector('.erp-brands-grid');
+                    if (grid) {
+                        grid.innerHTML = '<div class="erp-loading-placeholder" style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:center; gap:0.6rem; padding: 48px; color: var(--erp-text-muted); font-size: 0.95rem;"><i class="fas fa-circle-notch fa-spin"></i> ' + (window.FabroI18n?.gettext('Loading vehicle catalog...') || 'Loading vehicle catalog...') + '</div>';
+                    }
+                } else if (tabKey === 'skus') {
+                    const tbody = targetPane.querySelector('tbody');
+                    if (tbody) {
+                        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 40px;"><div class="erp-loading-placeholder" style="display:inline-flex; align-items:center; gap:0.6rem; color: var(--erp-text-muted); font-size: 0.95rem;"><i class="fas fa-circle-notch fa-spin"></i> ' + (window.FabroI18n?.gettext('Loading SKU catalog...') || 'Loading SKU catalog...') + '</div></td></tr>';
+                    }
+                } else if (tabKey === 'users') {
+                    const kanban = targetPane.querySelector('#users-kanban-view');
+                    if (kanban) {
+                        kanban.innerHTML = '<div class="erp-loading-placeholder"><i class="fas fa-circle-notch fa-spin"></i> ' + (window.FabroI18n?.gettext('Loading users directory...') || 'Loading users directory...') + '</div>';
+                    }
+                    const listTbody = targetPane.querySelector('#users-list-view tbody');
+                    if (listTbody) {
+                        listTbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px;"><div class="erp-loading-placeholder"><i class="fas fa-circle-notch fa-spin"></i> ' + (window.FabroI18n?.gettext('Loading users directory...') || 'Loading users directory...') + '</div></td></tr>';
+                    }
+                } else if (tabKey === 'master' || tabKey === 'sessions' || tabKey === 'logs') {
+                    const tbody = targetPane.querySelector('tbody');
+                    if (tbody) {
+                        const colSpan = tabKey === 'logs' ? 5 : (tabKey === 'sessions' ? 4 : 3);
+                        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding: 40px;"><div class="erp-loading-placeholder" style="display:inline-flex; align-items:center; gap:0.6rem; color: var(--erp-text-muted); font-size: 0.95rem;"><i class="fas fa-circle-notch fa-spin"></i> ${window.FabroI18n?.gettext('Loading...') || 'Loading...'}</div></td></tr>`;
+                    }
+                }
+            }
+
+            try {
+                const adminPath = window.location.pathname.endsWith('/') ? window.location.pathname : (window.location.pathname + '/');
+                const response = await fetch(`${adminPath}?section=${encodeURIComponent(tabKey)}`, {
+                    credentials: 'same-origin',
+                    headers: {'HX-Request': 'true'},
+                    signal: controller.signal,
+                });
+                if (!response.ok) throw new Error(`Admin section request failed (${response.status})`);
+                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+                // The admin create-user form also has a password input.
+                if (response.redirected || doc.querySelector('.login-container')) {
+                    window.location.href = response.url || '/login/';
+                    return;
+                }
+                const incoming = doc.getElementById('tab-' + tabKey);
+                if (!incoming) throw new Error('Admin section response is incomplete');
+                if (controller.signal.aborted || window.erpActiveTab !== tabKey) return;
+                incoming.classList.add('active');
+                targetPane.replaceWith(incoming);
+                window.htmx?.process(incoming);
+                const incomingSessions = doc.getElementById('nav-sessions-count');
+                const currentSessions = document.getElementById('nav-sessions-count');
+                if (incomingSessions && currentSessions) currentSessions.textContent = incomingSessions.textContent;
+                window.erpLoadedSections.add(tabKey);
+                window.erpLoadedSectionPages.set(tabKey, '1');
+                if (tabKey === 'users') {
+                    restoreUserFilters();
+                    filterUserCards();
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError' && !controller.signal.aborted && window.erpActiveTab === tabKey) {
+                    targetPane.innerHTML = `<div class="erp-empty-state">${window.FabroI18n.gettext('Unable to load this section. Please try again.')}</div>`;
+                    console.error(error);
+                }
+            } finally {
+                if (window.erpSectionRequests.get(tabKey) === controller) {
+                    window.erpSectionRequests.delete(tabKey);
+                    document.getElementById('tab-' + tabKey)?.removeAttribute('aria-busy');
+                }
+            }
+        }
+    }
+
+    async function loadAdminSectionPage(section, page, { historyMode = 'push' } = {}) {
+        const targetPane = document.getElementById('tab-' + section);
+        if (!targetPane) return;
+
+        targetPane.setAttribute('aria-busy', 'true');
+        const controller = new AbortController();
+        window.erpSectionRequests.get(section)?.abort();
+        window.erpSectionRequests.set(section, controller);
+
+        try {
+            const adminPath = window.location.pathname.endsWith('/') ? window.location.pathname : (window.location.pathname + '/');
+            const response = await fetch(`${adminPath}?section=${encodeURIComponent(section)}&section_page=${encodeURIComponent(page)}`, {
+                credentials: 'same-origin',
+                headers: {'HX-Request': 'true'},
+                signal: controller.signal,
+            });
+            if (!response.ok) throw new Error(`Admin pagination request failed (${response.status})`);
+            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            if (response.redirected || doc.querySelector('.login-container')) {
+                window.location.href = response.url || '/login/';
+                return;
+            }
+            const incoming = doc.getElementById('tab-' + section);
+            if (!incoming || controller.signal.aborted || window.erpActiveTab !== section) return;
+
+            incoming.classList.add('active');
+            targetPane.replaceWith(incoming);
+            window.htmx?.process(incoming);
+            window.erpLoadedSections.add(section);
+            window.erpLoadedSectionPages.set(section, String(page));
+
+            if (historyMode !== 'none') {
+                const newUrl = new URL(window.location.href);
+                newUrl.searchParams.set('section', section);
+                newUrl.searchParams.set('section_page', page);
+                newUrl.hash = section;
+                window.history[historyMode === 'replace' ? 'replaceState' : 'pushState']({ section, page }, '', newUrl.pathname + newUrl.search + newUrl.hash);
+            }
+
+            const scrollable = incoming.querySelector('[style*="overflow-y:auto"], .erp-table-pane, .erp-users-content-pane');
+            if (scrollable) scrollable.scrollTop = 0;
+            if (section === 'users') {
+                restoreUserFilters();
+                filterUserCards();
+            }
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                console.error('Pagination load error:', err);
+                window.location.href = `?section=${encodeURIComponent(section)}&section_page=${encodeURIComponent(page)}#${encodeURIComponent(section)}`;
+            }
+        } finally {
+            if (window.erpSectionRequests.get(section) === controller) {
+                window.erpSectionRequests.delete(section);
+                document.getElementById('tab-' + section)?.removeAttribute('aria-busy');
+            }
+        }
+    }
+
+    // Intercept pagination clicks for seamless, smooth page navigation
+    document.addEventListener('click', function(e) {
+        const paginationLink = e.target.closest('.erp-pagination a[data-section][data-page]');
+        if (!paginationLink) return;
+        e.preventDefault();
+        loadAdminSectionPage(paginationLink.dataset.section, paginationLink.dataset.page);
+    });
+
+    // Handle Browser History (Back / Forward)
+    window.addEventListener('popstate', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const sectionFromUrl = urlParams.get('section');
+        const hashTab = window.location.hash ? window.location.hash.replace('#', '') : '';
+        const targetTab = sectionFromUrl || hashTab || 'dashboard';
+        const pageFromUrl = urlParams.get('section_page');
+        if (pageFromUrl && sectionFromUrl) {
+            switchErpTab(targetTab, { historyMode: 'none', skipLoad: true });
+            if (window.erpLoadedSectionPages.get(targetTab) !== pageFromUrl) {
+                loadAdminSectionPage(targetTab, pageFromUrl, { historyMode: 'none' });
+            }
+        } else if (targetTab) {
+            switchErpTab(targetTab, { historyMode: 'none' });
+        }
+    });
+
+    // Toggle Users View: Kanban vs List
+    function toggleUsersView(viewType) {
+        const kanbanView = document.getElementById('users-kanban-view');
+        const listView = document.getElementById('users-list-view');
+        const kanbanBtn = document.getElementById('view-kanban-btn');
+        const listBtn = document.getElementById('view-list-btn');
+
+        if (viewType === 'kanban') {
+            kanbanView.style.display = 'grid';
+            listView.style.display = 'none';
+            kanbanBtn.classList.add('active');
+            listBtn.classList.remove('active');
+        } else {
+            kanbanView.style.display = 'none';
+            listView.style.display = 'block';
+            kanbanBtn.classList.remove('active');
+            listBtn.classList.add('active');
+        }
+    }
+
+    // Modal Handlers
+    function openCreateUserModal() {
+        document.getElementById('createUserModal').style.display = 'flex';
+    }
+
+    function closeCreateUserModal() {
+        document.getElementById('createUserModal').style.display = 'none';
+    }
+
+    function openEditUserCard(cardEl) {
+        document.getElementById('editUserId').value = cardEl.dataset.userId;
+        document.getElementById('editUsername').value = cardEl.dataset.username || '';
+        document.getElementById('editEmail').value = cardEl.dataset.email || '';
+        document.getElementById('editFirstName').value = cardEl.dataset.firstName || '';
+        document.getElementById('editLastName').value = cardEl.dataset.lastName || '';
+        document.getElementById('editPhone').value = cardEl.dataset.phone || '';
+        document.getElementById('editUserPassword').value = '';
+        document.getElementById('editUserPasswordConfirm').value = '';
+        document.getElementById('editRole').value = cardEl.dataset.role || 'factory_viewer';
+        document.getElementById('editCountry').value = cardEl.dataset.countryId || '';
+        document.getElementById('editDepartment').value = cardEl.dataset.department || '';
+        document.getElementById('editCanFactory').checked = (cardEl.dataset.canFactory === '1');
+
+        const staffEl = document.getElementById('editIsStaff');
+        if (staffEl) staffEl.checked = (cardEl.dataset.isStaff === '1');
+        const superEl = document.getElementById('editIsSuperuser');
+        if (superEl) superEl.checked = (cardEl.dataset.isSuperuser === '1');
+
+        document.getElementById('editUserModal').style.display = 'flex';
+    }
+
+    function openEditUserCardById(userId) {
+        const card = document.querySelector(`.erp-user-card[data-user-id="${userId}"]`);
+        if (card) openEditUserCard(card);
+    }
+
+    function closeEditUserModal() {
+        document.getElementById('editUserModal').style.display = 'none';
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('edit_user')) {
+            url.searchParams.delete('edit_user');
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        }
+    }
+
+    let editUserFeedbackTimer = null;
+    function showEditUserFeedback(messages, success) {
+        const container = document.getElementById('editUserFeedback');
+        if (!container) return;
+
+        if (editUserFeedbackTimer) {
+            clearTimeout(editUserFeedbackTimer);
+            editUserFeedbackTimer = null;
+        }
+
+        container.replaceChildren();
+        const feedback = document.createElement('span');
+        feedback.className = `save-status-pill edit-user-feedback ${success ? 'success' : 'error'}`;
+
+        const icon = document.createElement('i');
+        icon.className = `fas ${success ? 'fa-check-circle' : 'fa-exclamation-circle'}`;
+        icon.setAttribute('aria-hidden', 'true');
+        feedback.appendChild(icon);
+        feedback.appendChild(document.createTextNode(` ${(messages || []).join(' ')}`));
+        container.appendChild(feedback);
+
+        editUserFeedbackTimer = setTimeout(() => {
+            feedback.classList.add('fade-out');
+            setTimeout(() => {
+                feedback.remove();
+            }, 400);
+        }, 3000);
+    }
+
+    async function resetUserPassword() {
+        const modal = document.getElementById('editUserModal');
+        const form = modal ? modal.querySelector('form') : null;
+        const button = document.getElementById('resetUserPasswordButton');
+        if (!form || !button) return;
+
+        const formData = new FormData(form);
+        formData.set('reset_password', '1');
+        button.disabled = true;
+
+        try {
+            const response = await fetch(modal.dataset.resetUrl || form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            });
+            const data = await response.json();
+            showEditUserFeedback(
+                data.messages || ['We could not update the password. Please try again.'],
+                Boolean(data.success)
+            );
+            if (data.success) {
+                document.getElementById('editUserPassword').value = '';
+                document.getElementById('editUserPasswordConfirm').value = '';
+            }
+        } catch (error) {
+            showEditUserFeedback(
+                ['We could not update the password. Check your connection and try again.'],
+                false
+            );
+        } finally {
+            button.disabled = false;
+            modal.style.display = 'flex';
+        }
+    }
+
+    async function saveEditUser(e) {
+        if (e && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+        }
+        const modal = document.getElementById('editUserModal');
+        const form = modal ? modal.querySelector('form') : null;
+        const saveButton = document.getElementById('saveEditUserButton') || (form ? form.querySelector('button[type="submit"]') : null);
+        if (!form) return;
+
+        const formData = new FormData(form);
+        const originalBtnHtml = saveButton ? saveButton.innerHTML : '';
+        if (saveButton) {
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>';
+        }
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            });
+            const data = await response.json();
+            showEditUserFeedback(
+                data.messages || [window.FabroI18n?.gettext('Unable to save user profile.') || 'Unable to save user profile.'],
+                Boolean(data.success)
+            );
+
+            if (data.success) {
+                const pwdInput = document.getElementById('editUserPassword');
+                const pwdConfirmInput = document.getElementById('editUserPasswordConfirm');
+                if (pwdInput) pwdInput.value = '';
+                if (pwdConfirmInput) pwdConfirmInput.value = '';
+
+                if (data.user) {
+                    updateUserCardInDOM(data.user);
+                }
+            }
+        } catch (error) {
+            showEditUserFeedback(
+                [window.FabroI18n?.gettext('Unable to save changes. Check your connection and try again.') || 'Unable to save changes. Check your connection and try again.'],
+                false
+            );
+        } finally {
+            if (saveButton) {
+                saveButton.disabled = false;
+                saveButton.innerHTML = originalBtnHtml || '<i class="fas fa-save" aria-hidden="true"></i>';
+            }
+            if (modal) modal.style.display = 'flex';
+        }
+    }
+
+    function updateUserCardInDOM(user) {
+        if (!user || !user.id) return;
+        const userId = String(user.id);
+
+        // 1. Update Kanban Card
+        const card = document.querySelector(`.erp-user-card[data-user-id="${userId}"]`);
+        if (card) {
+            card.dataset.username = user.username || '';
+            card.dataset.email = user.email || '';
+            card.dataset.firstName = user.first_name || '';
+            card.dataset.lastName = user.last_name || '';
+            card.dataset.fullName = user.full_name || user.username || '';
+            card.dataset.phone = user.phone || '';
+            card.dataset.role = user.approval_role || user.role || '';
+            card.dataset.roleDisplay = user.role_label || 'User';
+            card.dataset.countryId = user.country_id || '';
+            card.dataset.countryName = user.country_name || '';
+            card.dataset.department = user.department || '';
+            card.dataset.canFactory = user.can_factory ? '1' : '0';
+            card.dataset.isStaff = user.is_staff ? '1' : '0';
+            card.dataset.isSuperuser = user.is_superuser ? '1' : '0';
+
+            const nameEl = card.querySelector('.erp-card-name');
+            if (nameEl) nameEl.textContent = user.full_name || user.username;
+
+            const roleEl = card.querySelector('.erp-card-role-title');
+            if (roleEl) roleEl.textContent = user.role_label || 'User';
+
+            const infoItems = card.querySelectorAll('.erp-card-info-item span');
+            if (infoItems.length >= 1) infoItems[0].textContent = user.email || 'No email set';
+            if (infoItems.length >= 2) infoItems[1].textContent = user.phone || 'No phone';
+
+            const footerTags = card.querySelector('.erp-card-footer-tags');
+            if (footerTags) {
+                let tagsHtml = '';
+                if (user.country_name) {
+                    tagsHtml += `<span class="erp-card-tag">`;
+                    if (user.country_flag_url) {
+                        tagsHtml += `<img src="${user.country_flag_url}" style="width:12px; height:8px; vertical-align:middle;" alt="Flag"> `;
+                    }
+                    tagsHtml += `${user.country_name}</span> `;
+                }
+                if (user.is_superuser) {
+                    tagsHtml += `<span class="erp-card-tag admin">${window.FabroI18n?.gettext('Superuser') || 'Superuser'}</span>`;
+                } else if (user.is_staff) {
+                    tagsHtml += `<span class="erp-card-tag">${window.FabroI18n?.gettext('Staff') || 'Staff'}</span>`;
+                }
+                footerTags.innerHTML = tagsHtml;
+            }
+
+            if (user.photo_url) {
+                const avatar = card.querySelector('.erp-card-avatar');
+                if (avatar) {
+                    avatar.innerHTML = `<img src="${user.photo_url}" alt="${user.username}">`;
+                }
+            }
+        }
+
+        // 2. Update Table Row
+        const row = document.querySelector(`.erp-user-table-row[data-user-id="${userId}"]`);
+        if (row) {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 6) {
+                const usernameEl = cells[0].querySelector('strong');
+                if (usernameEl) usernameEl.textContent = user.username;
+                cells[1].textContent = user.full_name || `${user.first_name} ${user.last_name}`.trim() || user.username;
+                const roleSpan = cells[2].querySelector('span');
+                if (roleSpan) roleSpan.textContent = user.role_label || 'User';
+                cells[3].textContent = user.email || '—';
+                cells[4].textContent = user.phone || '—';
+                cells[5].textContent = user.country_name || '—';
+            }
+        }
+    }
+
+    async function removeUserPhoto() {
+        const userId = document.getElementById('editUserId').value;
+        const button = document.getElementById('removeUserPhotoButton');
+        if (!userId || !button || !confirm(window.FabroI18n.gettext('Remove this user profile photo?'))) return;
+        const csrf = document.querySelector('#editUserModal input[name="csrfmiddlewaretoken"]');
+        button.disabled = true;
+        try {
+            const response = await fetch(button.dataset.urlTemplate.replace('/0/', `/${encodeURIComponent(userId)}/`), {
+                method: 'POST',
+                headers: {'X-CSRFToken': csrf ? csrf.value : '', 'Accept': 'application/json'},
+                credentials: 'same-origin'
+            });
+            const data = await response.json();
+            showEditUserFeedback(data.messages || ['Unable to remove the profile photo.'], Boolean(data.success));
+            if (data.success) {
+                const card = document.querySelector(`.erp-user-card[data-user-id="${userId}"]`);
+                const image = card && card.querySelector('.erp-card-avatar img');
+                if (image) image.remove();
+                button.disabled = true;
+            }
+        } catch (error) {
+            showEditUserFeedback(['Unable to remove the profile photo. Please try again.'], false);
+        } finally {
+            if (!button.disabled || !document.querySelector(`.erp-user-card[data-user-id="${userId}"] .erp-card-avatar img`)) button.disabled = true;
+            else button.disabled = false;
+        }
+    }
+
+    function triggerDeleteFromEdit() {
+        const userId = document.getElementById('editUserId').value;
+        const username = document.getElementById('editUsername').value;
+        if (confirm(window.FabroI18n.interpolate(
+            window.FabroI18n.gettext('Are you sure you want to permanently delete user "%(username)s"?'),
+            { username }
+        ))) {
+            document.getElementById('deleteUserIdInput').value = userId;
+            document.getElementById('deleteUserForm').submit();
+        }
+    }
+
+    function applyFacetedFilter(type, value, itemEl) {
+        window.erpActiveFilters[type] = value;
+        const group = itemEl.parentElement;
+        if (group) {
+            group.querySelectorAll('.erp-filter-item').forEach(el => el.classList.remove('active'));
+        }
+        itemEl.classList.add('active');
+        sessionStorage.setItem('fabroAdminUserFilters', JSON.stringify(window.erpActiveFilters));
+        filterUserCards();
+    }
+
+    function restoreUserFilters() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem('fabroAdminUserFilters') || '{}');
+            Object.entries(saved).forEach(([type, value]) => {
+                const item = document.querySelector(`.erp-filter-item[data-filter-type="${type}"][data-filter-val="${value}"]`);
+                if (item) {
+                    window.erpActiveFilters[type] = value;
+                    const group = item.parentElement;
+                    if (group) {
+                        group.querySelectorAll('.erp-filter-item').forEach(el => el.classList.remove('active'));
+                        item.classList.add('active');
+                    }
+                }
+            });
+        } catch (error) {
+            sessionStorage.removeItem('fabroAdminUserFilters');
+        }
+    }
+
+    function clearUserSearch() {
+        const searchInput = document.getElementById('userSearchInput');
+        if (searchInput) {
+            searchInput.value = '';
+            searchInput.focus();
+        }
+        filterUserCards();
+    }
+
+    function filterUserCards() {
+        const searchInput = document.getElementById('userSearchInput');
+        const clearBtn = document.getElementById('clearUserSearchBtn');
+        if (!searchInput) return;
+
+        const rawQuery = (searchInput.value || '').toLowerCase().trim();
+        if (clearBtn) {
+            clearBtn.style.display = rawQuery ? 'inline-flex' : 'none';
+        }
+
+        const queryTokens = rawQuery ? rawQuery.split(/\s+/).filter(Boolean) : [];
+        const cards = document.querySelectorAll('.erp-user-card');
+        const tableRows = document.querySelectorAll('.erp-user-table-row');
+        let visibleCount = 0;
+
+        const activeRole = (window.erpActiveFilters && window.erpActiveFilters.role) || 'all';
+        const activeCountry = (window.erpActiveFilters && window.erpActiveFilters.country) || 'all';
+
+        cards.forEach(card => {
+            const username = (card.dataset.username || '').toLowerCase();
+            const firstName = (card.dataset.firstName || '').toLowerCase();
+            const lastName = (card.dataset.lastName || '').toLowerCase();
+            const fullName = (card.dataset.fullName || `${firstName} ${lastName}`).toLowerCase();
+            const email = (card.dataset.email || '').toLowerCase();
+            const phone = (card.dataset.phone || '').toLowerCase();
+            const role = (card.dataset.role || '').toLowerCase();
+            const roleDisplay = (card.dataset.roleDisplay || '').toLowerCase();
+            const countryId = card.dataset.countryId || '';
+            const countryName = (card.dataset.countryName || '').toLowerCase();
+            const department = (card.dataset.department || '').toLowerCase();
+            const isSuperuser = card.dataset.isSuperuser === '1';
+            const isStaff = card.dataset.isStaff === '1';
+
+            // Universal search haystack
+            const searchableText = [
+                username,
+                firstName,
+                lastName,
+                fullName,
+                email,
+                phone,
+                role,
+                roleDisplay,
+                countryName,
+                department,
+                isSuperuser ? 'superuser admin' : '',
+                isStaff ? 'staff' : ''
+            ].join(' ');
+
+            const matchesSearch = queryTokens.length === 0 || queryTokens.every(token => searchableText.includes(token));
+
+            const cardRoleRaw = card.dataset.role || '';
+            const matchesRole = (activeRole === 'all') || (cardRoleRaw === activeRole);
+            const matchesCountry = (activeCountry === 'all') || (countryId === activeCountry);
+            const isVisible = matchesSearch && matchesRole && matchesCountry;
+
+            card.style.display = isVisible ? 'flex' : 'none';
+            if (isVisible) {
+                visibleCount++;
+            }
+        });
+
+        tableRows.forEach((row) => {
+            const matchingCard = document.querySelector(
+                `.erp-user-card[data-user-id="${row.dataset.userId}"]`
+            );
+            row.style.display = matchingCard && matchingCard.style.display !== 'none' ? '' : 'none';
+        });
+
+        const counterEl = document.getElementById('recordCounter');
+        if (counterEl) {
+            if (cards.length === 0) {
+                counterEl.textContent = window.FabroI18n ? window.FabroI18n.gettext('Loading...') : 'Loading...';
+            } else {
+                counterEl.textContent = visibleCount
+                    ? `1-${visibleCount} / ${cards.length}`
+                    : `0 / ${cards.length}`;
+            }
+        }
+        const emptyState = document.getElementById('userFilterEmptyState');
+        if (emptyState) emptyState.hidden = !(cards.length > 0 && visibleCount === 0);
+        updateRoleFilterCounts();
+    }
+
+    function updateRoleFilterCounts() {
+        const cards = document.querySelectorAll('.erp-user-card');
+        if (!cards.length) return;
+        const counts = {};
+        cards.forEach(card => {
+            const r = card.dataset.role;
+            if (r) counts[r] = (counts[r] || 0) + 1;
+        });
+        document.querySelectorAll('.erp-filter-item[data-filter-type="role"]').forEach(item => {
+            const val = item.dataset.filterVal;
+            const badge = item.querySelector('.erp-filter-count');
+            if (!badge) return;
+            if (val === 'all') {
+                badge.textContent = cards.length;
+            } else if (counts[val] !== undefined) {
+                badge.textContent = counts[val];
+            } else {
+                badge.textContent = '0';
+            }
+        });
+    }
+
+    // The user editor remains open until one of its explicit X buttons is used.
+    if (!window.__fabroAdminPanelEventsBound) {
+        window.__fabroAdminPanelEventsBound = true;
+        window.addEventListener('click', function(e) {
+            const createModal = document.getElementById('createUserModal');
+            if (e.target === createModal) closeCreateUserModal();
+        });
+
+        window.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeCreateUserModal();
+            }
+        });
+    }
+    </script>
+</body>
+</html>

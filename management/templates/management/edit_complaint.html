@@ -1,0 +1,788 @@
+{% load activity_access %}
+{% load static i18n %}
+{% if is_htmx_request %}<template data-fabro-page-head>{% else %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="ltr">
+<head>
+{% endif %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% translate "Edit Complaint - Fabro Leather" %}</title>
+    {% include 'management/includes/favicons.html' %}
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <style data-fabro-page-asset>
+        .page-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--dark-text);
+            margin-bottom: 0.5rem;
+        }
+
+        body.light-mode .page-title {
+            color: var(--light-text);
+        }
+
+        .page-subtitle {
+            color: var(--dark-text-secondary);
+            font-size: 1rem;
+        }
+
+        body.light-mode .page-subtitle {
+            color: var(--light-text-secondary);
+        }
+
+        .form-container {
+            background: var(--dark-surface);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .form-container {
+            background: var(--light-surface);
+            border-color: #e2e8f0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-section {
+            background: var(--dark-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        body.light-mode .form-section {
+            background: var(--light-card);
+            border-color: #f1f5f9;
+        }
+
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: var(--dark-text);
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        body.light-mode .form-label {
+            color: var(--light-text);
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background-color: var(--dark-bg);
+            color: var(--dark-text);
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+        }
+
+        body.light-mode .form-input,
+        body.light-mode .form-select,
+        body.light-mode .form-textarea {
+            background-color: var(--light-surface);
+            color: var(--light-text);
+            border-color: #e2e8f0;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .date-input-wrapper {
+            position: relative;
+        }
+
+        .date-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background-color: var(--dark-bg);
+            color: var(--dark-text);
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        body.light-mode .date-input {
+            background-color: var(--light-surface);
+            color: var(--light-text);
+            border-color: #e2e8f0;
+        }
+
+        .date-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .date-icon {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--dark-text-secondary);
+            pointer-events: none;
+        }
+
+        body.light-mode .date-icon {
+            color: var(--light-text-secondary);
+        }
+
+        .media-section {
+            background: var(--dark-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 2rem;
+        }
+
+        body.light-mode .media-section {
+            background: var(--light-card);
+            border-color: #f1f5f9;
+        }
+
+        .media-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .media-item {
+            background: var(--dark-surface);
+            border-radius: 8px;
+            padding: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        body.light-mode .media-item {
+            background: var(--light-surface);
+            border-color: #e2e8f0;
+        }
+
+        .media-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .media-preview {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+        }
+
+        .media-checkbox {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .checkbox-input {
+            width: 1rem;
+            height: 1rem;
+            accent-color: var(--error-color);
+        }
+
+        .checkbox-label {
+            font-size: 0.75rem;
+            color: var(--error-color);
+            font-weight: 500;
+        }
+
+        .file-upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .media-preview-strip {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 0.5rem;
+            max-height: 8.5rem;
+            overflow-y: auto;
+            margin-top: 0.75rem;
+            padding: 0.25rem 0.25rem 0.25rem 0;
+        }
+
+        .media-preview-strip.has-files {
+            display: grid;
+        }
+
+        .media-preview-item {
+            position: relative;
+            min-height: 4.5rem;
+            height: 4.5rem;
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(18, 18, 20, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--dark-text-secondary);
+            font-size: 0.65rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0.25rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .media-preview-item img,
+        .media-preview-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 6px;
+            display: block;
+        }
+
+        .media-remove-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(15, 15, 18, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.68rem;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+            z-index: 10;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+            transition: all var(--motion-fast) cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .media-remove-btn::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            bottom: -6px;
+            left: -6px;
+            right: -6px;
+        }
+
+        .media-remove-btn:hover,
+        .media-remove-btn:focus-visible {
+            background: #dc2626;
+            border-color: #ef4444;
+            color: #ffffff;
+            transform: scale(1.15);
+            outline: none;
+            box-shadow: 0 3px 8px rgba(220, 38, 38, 0.55);
+        }
+
+        .media-remove-btn:active {
+            transform: scale(0.95);
+        }
+
+        body.light-mode .media-preview-item {
+            background: rgba(255, 255, 255, 0.85);
+            border-color: rgba(0, 0, 0, 0.12);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        body.light-mode .media-remove-btn {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(0, 0, 0, 0.18);
+            color: #374151;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        body.light-mode .media-remove-btn:hover,
+        body.light-mode .media-remove-btn:focus-visible {
+            background: #dc2626;
+            border-color: #ef4444;
+            color: #ffffff;
+        }
+
+        body.light-mode .file-upload-area {
+            border-color: #cbd5e1;
+        }
+
+        .file-upload-area:hover {
+            border-color: var(--primary-color);
+            background-color: rgba(37, 99, 235, 0.05);
+        }
+
+        .file-upload-icon {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .file-upload-text {
+            color: var(--dark-text-secondary);
+            font-size: 0.875rem;
+        }
+
+        body.light-mode .file-upload-text {
+            color: var(--light-text-secondary);
+        }
+
+        .file-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .btn-group {
+            border-top-color: #e2e8f0;
+        }
+
+        .btn {
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--dark-card);
+            color: var(--dark-text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode .btn-secondary {
+            background: var(--light-card);
+            color: var(--light-text-secondary);
+            border-color: #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: var(--dark-surface);
+            color: var(--dark-text);
+        }
+
+        body.light-mode .btn-secondary:hover {
+            background: var(--light-surface);
+            color: var(--light-text);
+        }
+
+        .empty-media {
+            text-align: center;
+            padding: 2rem;
+            color: var(--dark-text-secondary);
+            font-style: italic;
+        }
+
+        body.light-mode .empty-media {
+            color: var(--light-text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .page-container {
+                padding: 1rem;
+            }
+
+            .form-container {
+                padding: 1.5rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .media-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                justify-content: center;
+            }
+        }
+    </style>
+{% if is_htmx_request %}</template>{% else %}
+</head>
+<body>
+    {% include 'management/base.html' %}
+{% endif %}
+
+    <div id="app-content" hx-history-elt data-unread-chat-count="{{ unread_chat_count|default:0 }}" data-pending-approvals-count="{{ pending_approvals_count|default:0 }}">
+    <div class="page-container">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-edit" style="color: var(--primary-color);"></i>
+                {% translate "Edit Complaint" %}
+            </h1>
+            <p class="page-subtitle">{% translate "Update complaint information and manage media files" %}</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="form-container" id="complaint-form"
+              data-direct-media-uploads="{{ direct_media_uploads|yesno:'true,false' }}"
+              data-sign-upload-url="{% url 'complaint_media_signed_upload' %}"
+              data-discard-upload-url="{% url 'complaint_media_discard_uploads' %}" {% activity_attrs 'complaint.media_upload' %}>
+            {% csrf_token %}
+            {% if media_upload_batch %}
+                <input type="hidden" name="media_upload_batch" value="{{ media_upload_batch.id }}">
+            {% endif %}
+
+            <div class="form-grid">
+                <!-- Basic Information -->
+                {{ form.as_p }}
+
+            <!-- Existing Media Section -->
+            <div class="media-section">
+                <h3 class="media-title">
+                    <i class="fas fa-images"></i>
+                    {% translate "Existing Media Files" %}
+                </h3>
+
+                {% if media_files %}
+                    <div class="media-grid">
+                        {% for media in media_files %}
+                            <div class="media-item">
+                                {% if media.is_available %}
+                                    {% if ".jpg" in media.file|lower or ".jpeg" in media.file|lower or ".png" in media.file|lower %}
+                                        <img src="{{ media.url }}" class="media-preview" alt="Complaint Image">
+                                    {% elif ".mp4" in media.file|lower or ".webm" in media.file|lower %}
+                                        <video class="media-preview" muted>
+                                            <source src="{{ media.url }}" type="video/mp4">
+                                        </video>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="media-preview">{% translate "File unavailable" %}</div>
+                                {% endif %}
+                                <div class="media-checkbox">
+                                    <input type="checkbox" name="delete_media" value="{{ media.id }}"
+                                           id="delete_{{ media.id }}" class="checkbox-input">
+                                    <label for="delete_{{ media.id }}" class="checkbox-label">
+                                        <i class="fas fa-trash"></i> {% translate "Delete" %}
+                                    </label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-media">
+                        <i class="fas fa-images" style="font-size: 2rem; opacity: 0.5; margin-bottom: 0.5rem; display: block;"></i>
+                        {% translate "No media files attached to this complaint" %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Add New Media Section -->
+            <div class="media-section">
+                <h3 class="media-title">
+                    <i class="fas fa-plus-circle"></i>
+                    {% translate "Add New Media Files" %}
+                </h3>
+
+                <div class="file-upload-area">
+                    <div class="file-upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <div class="file-upload-text">
+                        <strong>{% translate "Click to upload" %}</strong> {% translate "or drag and drop" %}<br>
+                        {% translate "Images and videos (Max 100MB each)" %}
+                    </div>
+                    <input type="file" name="media_files" id="media_files" multiple class="file-input" accept="image/*,video/*">
+                </div>
+                <div class="media-preview-strip" id="mediaPreviewStrip" aria-live="polite"></div>
+            </div>
+
+            <div class="btn-group">
+                <a href="{% url 'complaint_list' %}" class="btn btn-secondary" {% activity_attrs 'complaint.view' %}>
+                    <i class="fas fa-times"></i>
+                    {% translate "Cancel" %}
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {% translate "Update Complaint" %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+    (() => {
+        const pageScope = window.fabroCreatePageScope();
+
+      function loadDependentData(url, targetId, emptyMessage) {
+        const targetSelect = document.getElementById(targetId);
+        targetSelect.innerHTML = `<option value="">${emptyMessage}</option>`;
+        targetSelect.disabled = true;
+
+        pageScope.fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                data.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name || item.range;
+                    targetSelect.appendChild(option);
+                });
+                targetSelect.disabled = false;
+            });
+    }
+
+    document.getElementById('id_brand').addEventListener('change', function () {
+        const brandId = this.value;
+        loadDependentData(`/api/models/${brandId}/`, 'id_model', window.FabroI18n.gettext('Select Model'));
+        document.getElementById('id_sub_model').disabled = true;
+        document.getElementById('id_year').disabled = true;
+    });
+
+    document.getElementById('id_model').addEventListener('change', function () {
+        const modelId = this.value;
+        loadDependentData(`/api/sub_models/${modelId}/`, 'id_sub_model', window.FabroI18n.gettext('Select Sub-Model (Optional)'));
+        document.getElementById('id_year').disabled = true;
+    });
+
+    document.getElementById('id_sub_model').addEventListener('change', function () {
+        const subModelId = this.value;
+        loadDependentData(`/api/year_ranges/${subModelId}/`, 'id_year', window.FabroI18n.gettext('Select Year'));
+    });
+
+
+        // File upload handling
+        const editComplaintFileInput = document.querySelector('.file-input');
+        const editComplaintUploadArea = document.querySelector('.file-upload-area');
+        const editUploadText = document.querySelector('.file-upload-text');
+        const editMediaPreviewStrip = document.getElementById('mediaPreviewStrip');
+        const defaultEditUploadText = editUploadText ? editUploadText.innerHTML : '';
+        const maxMediaFiles = 10;
+        const maxMediaFileSize = 100 * 1024 * 1024;
+        let selectedEditMediaFiles = [];
+
+        function clearEditMediaPreview() {
+            if (!editMediaPreviewStrip) return;
+            editMediaPreviewStrip.querySelectorAll('[data-object-url]').forEach((preview) => {
+                URL.revokeObjectURL(preview.dataset.objectUrl);
+            });
+            editMediaPreviewStrip.innerHTML = '';
+            editMediaPreviewStrip.classList.remove('has-files');
+        }
+
+        function renderEditMediaPreview(files) {
+            clearEditMediaPreview();
+            if (!editMediaPreviewStrip || !files.length) return;
+
+            Array.from(files).forEach((file, index) => {
+                const item = document.createElement('div');
+                item.className = 'media-preview-item';
+
+                if (file.type.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    const url = URL.createObjectURL(file);
+                    img.src = url;
+                    img.alt = file.name;
+                    img.dataset.objectUrl = url;
+                    item.appendChild(img);
+                } else if (file.type.startsWith('video/')) {
+                    const video = document.createElement('video');
+                    const url = URL.createObjectURL(file);
+                    video.src = url;
+                    video.muted = true;
+                    video.dataset.objectUrl = url;
+                    item.appendChild(video);
+                } else {
+                    const span = document.createElement('span');
+                    span.textContent = file.name;
+                    span.style.padding = '0.2rem';
+                    span.style.wordBreak = 'break-all';
+                    item.appendChild(span);
+                }
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'media-remove-btn';
+                removeBtn.title = window.FabroI18n.gettext('Remove file');
+                removeBtn.setAttribute('aria-label', window.FabroI18n.gettext('Remove file'));
+                removeBtn.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+                removeBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    selectedEditMediaFiles.splice(index, 1);
+                    syncSelectedEditMediaFiles();
+                });
+                item.appendChild(removeBtn);
+
+                editMediaPreviewStrip.appendChild(item);
+            });
+
+            editMediaPreviewStrip.classList.add('has-files');
+        }
+
+        function syncSelectedEditMediaFiles() {
+            if (!editComplaintFileInput) return;
+            const transfer = new DataTransfer();
+            selectedEditMediaFiles.forEach(file => transfer.items.add(file));
+            editComplaintFileInput.files = transfer.files;
+
+            if (selectedEditMediaFiles.length) {
+                if (editComplaintUploadArea) {
+                    editComplaintUploadArea.style.borderColor = 'var(--success-color)';
+                    editComplaintUploadArea.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+                }
+                if (editUploadText) {
+                    editUploadText.innerHTML =
+                        `<strong>${window.FabroI18n.interpolate(window.FabroI18n.gettext('%(count)s file(s) selected'), {count: selectedEditMediaFiles.length})}</strong><br>${window.FabroI18n.gettext('Ready to upload')}`;
+                }
+            } else {
+                editComplaintFileInput.value = '';
+                if (editComplaintUploadArea) {
+                    editComplaintUploadArea.style.borderColor = '';
+                    editComplaintUploadArea.style.backgroundColor = '';
+                }
+                if (editUploadText) {
+                    editUploadText.innerHTML = defaultEditUploadText;
+                }
+            }
+            renderEditMediaPreview(selectedEditMediaFiles);
+        }
+
+        if (editComplaintFileInput && editComplaintUploadArea) {
+            editComplaintFileInput.addEventListener('change', function() {
+                const existingKeys = new Set(selectedEditMediaFiles.map(f => [f.name, f.size, f.type, f.lastModified].join('::')));
+                const newFiles = Array.from(this.files);
+
+                newFiles.forEach(file => {
+                    if (file.size > maxMediaFileSize) return;
+                    const key = [file.name, file.size, file.type, file.lastModified].join('::');
+                    if (!existingKeys.has(key) && selectedEditMediaFiles.length < maxMediaFiles) {
+                        selectedEditMediaFiles.push(file);
+                        existingKeys.add(key);
+                    }
+                });
+
+                syncSelectedEditMediaFiles();
+            });
+        }
+
+         // Initialize
+        window.fabroOnPageLoad(function() {
+            // Add active nav state
+            const complaintListLink = document.querySelector('a[href="{% url 'complaint_list' %}"]');
+            if (complaintListLink) {
+                complaintListLink.classList.add('active');
+            }
+        });
+
+
+    // Django renders the current Model, Sub-Model, and Year options on edit.
+    // Reloading them on page ready can clear valid selections before a save.
+
+
+
+
+        if (typeof loadDependentData === 'function') window.loadDependentData = loadDependentData;
+        if (typeof clearEditMediaPreview === 'function') window.clearEditMediaPreview = clearEditMediaPreview;
+        if (typeof renderEditMediaPreview === 'function') window.renderEditMediaPreview = renderEditMediaPreview;
+        if (typeof syncSelectedEditMediaFiles === 'function') window.syncSelectedEditMediaFiles = syncSelectedEditMediaFiles;
+    })();
+    </script>
+    <script src="{% static 'management/js/direct_media_upload.js' %}?v=20260913-guard1"></script>
+    </div>
+{% if not is_htmx_request %}
+</body>
+</html>
+{% endif %}

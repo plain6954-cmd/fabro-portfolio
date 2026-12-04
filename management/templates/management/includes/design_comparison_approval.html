@@ -1,0 +1,612 @@
+{% load i18n static activity_access %}
+<link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+<link rel="stylesheet" href="{% static 'management/css/design_comparison_approval.css' %}?v=20261130-bug014">
+<link rel="stylesheet" href="{% static 'management/css/pattern_chat.css' %}?v=20261201-bug015a">
+
+<div class="design-review-page comparison-approval-document"
+     data-design-id="{{ design_image.pk }}"
+     data-pattern-id="{{ design_vehicle.pk }}"
+     data-user-id="{{ request.user.pk }}"
+     data-initial-stage="{{ initial_review_stage }}"
+     data-reset-url="{{ reset_stage_url }}"
+     data-can-send-text="{{ activities.design.chat_send_text|yesno:'1,0' }}"
+     data-can-send-voice="{{ activities.design.chat_send_voice|yesno:'1,0' }}"
+     data-can-view-chat="{{ activities.design.chat_view|yesno:'1,0' }}"
+     data-workspace-readonly="{{ workspace_readonly|yesno:'true,false' }}"
+     data-chat-contract="bug015-voice-preview-v2"
+     data-pattern-chat-js="{% static 'management/js/pattern_chat.js' %}?v=20261201-bug015a"
+     data-pattern-chat-css="{% static 'management/css/pattern_chat.css' %}?v=20261201-bug015a">
+
+    <!-- REGION A: Fixed Top Approval Controls -->
+    <header class="comparison-approval-top-region">
+        <div class="workspace-approval-heading">
+            <span class="workspace-eyebrow">{% translate "DESIGN APPROVAL" %}</span>
+            <div class="workspace-heading-title-row">
+                <h2 class="workspace-design-name" title="{{ design_filename }}">{{ design_filename }}</h2>
+                <span class="review-status {{ review_overall_status }}">{{ review_overall_label }}</span>
+            </div>
+        </div>
+
+        <div data-workspace-feedback aria-live="polite">
+            {% for message in messages %}
+                <p role="status" class="workspace-feedback {{ message.tags }}" data-review-feedback="{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+        <p data-review-select-prompt hidden style="display:none;"></p>
+
+        <!-- Cycle-Aware Stage Status Cards -->
+        <div class="cad-ptm-review-grid">
+            {% if latest_approval %}
+                {% if latest_approval.cad_status != 'not_required' %}
+                <!-- CAD Status Card -->
+                <div class="cad-ptm-card" data-review-card="cad" data-stage-status="{{ latest_approval.cad_status }}">
+                    <div class="cad-ptm-card-header">
+                        <span class="card-role-title">CAD</span>
+                        <div class="stage-header-actions">
+                            {% if latest_approval.cad_status == 'skipped_uploader' %}
+                                <span class="stage-badge skipped"><i class="fas fa-forward"></i> {% translate "Skipped — Uploader" %}</span>
+                            {% elif latest_approval.cad_status == 'approved' %}
+                                <span class="stage-badge approved"><i class="fas fa-check-circle"></i> {% translate "Approved" %}</span>
+                            {% elif latest_approval.cad_status == 'rejected' %}
+                                <span class="stage-badge rejected"><i class="fas fa-times-circle"></i> {% translate "Declined" %}</span>
+                            {% else %}
+                                <span class="stage-badge pending"><i class="fas fa-clock"></i> {% translate "Pending" %}</span>
+                            {% endif %}
+                            {% if can_admin_reset_design and stage_reset_meta.cad.can_reset %}
+                                <button type="button" class="stage-undo-btn" {% activity_attrs 'design_approval.reset' %}
+                                        data-reset-stage-btn="cad"
+                                        data-reset-stage-label="CAD"
+                                        data-reset-cycle="{{ latest_approval.cycle }}"
+                                        data-reset-current-status="{{ latest_approval.cad_status }}"
+                                        data-reset-decided-at="{{ stage_reset_meta.cad.decided_at_iso }}"
+                                        title="{% translate 'Reset CAD decision' %}"
+                                        aria-label="{% translate 'Reset CAD decision' %}">
+                                    <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="cad-ptm-card-body">
+                        {% if latest_approval.cad_reviewer and latest_approval.cad_status != 'pending' and activities.design.history and activities.design_approval.history %}
+                            <div class="card-reviewer-meta">
+                                <span class="reviewer-name">{{ latest_approval.cad_reviewer.username }}</span>
+                                {% if latest_approval.cad_decided_at %}
+                                    <time class="reviewer-time">{{ latest_approval.cad_decided_at|date:"M d, H:i" }}</time>
+                                {% endif %}
+                            </div>
+                            {% if latest_approval.cad_change_type %}
+                                <span class="stage-classification classification-{{ latest_approval.cad_change_type }}">
+                                    {{ latest_approval.cad_change_type|title }} {% translate "Change" %}
+                                </span>
+                            {% endif %}
+                            {% if latest_approval.cad_comment %}
+                                <p class="card-reviewer-comment">{{ latest_approval.cad_comment }}</p>
+                            {% endif %}
+                        {% else %}
+                            <span class="card-empty-prompt">{% if latest_approval.cad_status == 'pending' %}{% translate "Awaiting CAD decision" %}{% elif latest_approval.cad_status == 'skipped_uploader' %}{% translate "Skipped — Uploader" %}{% else %}{{ latest_approval.get_cad_status_display }}{% endif %}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if latest_approval.ptm_status != 'not_required' %}
+                <!-- PTM Status Card -->
+                <div class="cad-ptm-card" data-review-card="ptm" data-stage-status="{{ latest_approval.ptm_status }}">
+                    <div class="cad-ptm-card-header">
+                        <span class="card-role-title">PTM</span>
+                        <div class="stage-header-actions">
+                            {% if latest_approval.ptm_status == 'skipped_uploader' %}
+                                <span class="stage-badge skipped"><i class="fas fa-forward"></i> {% translate "Skipped — Uploader" %}</span>
+                            {% elif latest_approval.ptm_status == 'approved' %}
+                                <span class="stage-badge approved"><i class="fas fa-check-circle"></i> {% translate "Approved" %}</span>
+                            {% elif latest_approval.ptm_status == 'rejected' %}
+                                <span class="stage-badge rejected"><i class="fas fa-times-circle"></i> {% translate "Declined" %}</span>
+                            {% else %}
+                                <span class="stage-badge pending"><i class="fas fa-clock"></i> {% translate "Pending" %}</span>
+                            {% endif %}
+                            {% if can_admin_reset_design and stage_reset_meta.ptm.can_reset %}
+                                <button type="button" class="stage-undo-btn" {% activity_attrs 'design_approval.reset' %}
+                                        data-reset-stage-btn="ptm"
+                                        data-reset-stage-label="PTM"
+                                        data-reset-cycle="{{ latest_approval.cycle }}"
+                                        data-reset-current-status="{{ latest_approval.ptm_status }}"
+                                        data-reset-decided-at="{{ stage_reset_meta.ptm.decided_at_iso }}"
+                                        title="{% translate 'Reset PTM decision' %}"
+                                        aria-label="{% translate 'Reset PTM decision' %}">
+                                    <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="cad-ptm-card-body">
+                        {% if latest_approval.ptm_reviewer and latest_approval.ptm_status != 'pending' and activities.design.history and activities.design_approval.history %}
+                            <div class="card-reviewer-meta">
+                                <span class="reviewer-name">{{ latest_approval.ptm_reviewer.username }}</span>
+                                {% if latest_approval.ptm_decided_at %}
+                                    <time class="reviewer-time">{{ latest_approval.ptm_decided_at|date:"M d, H:i" }}</time>
+                                {% endif %}
+                            </div>
+                            {% if latest_approval.ptm_change_type %}
+                                <span class="stage-classification classification-{{ latest_approval.ptm_change_type }}">
+                                    {{ latest_approval.ptm_change_type|title }} {% translate "Change" %}
+                                </span>
+                            {% endif %}
+                            {% if latest_approval.ptm_comment %}
+                                <p class="card-reviewer-comment">{{ latest_approval.ptm_comment }}</p>
+                            {% endif %}
+                        {% else %}
+                            <span class="card-empty-prompt">{% if latest_approval.ptm_status == 'pending' %}{% translate "Awaiting PTM decision" %}{% elif latest_approval.ptm_status == 'skipped_uploader' %}{% translate "Skipped — Uploader" %}{% else %}{{ latest_approval.get_ptm_status_display }}{% endif %}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if latest_approval.ed_status != 'not_required' %}
+                <!-- ED Status Card (Historical) -->
+                <div class="cad-ptm-card" data-review-card="ed" data-stage-status="{{ latest_approval.ed_status }}">
+                    <div class="cad-ptm-card-header">
+                        <span class="card-role-title">ED</span>
+                        <div class="stage-header-actions">
+                            {% if latest_approval.ed_status == 'skipped_uploader' %}
+                                <span class="stage-badge skipped"><i class="fas fa-forward"></i> {% translate "Skipped — Uploader" %}</span>
+                            {% elif latest_approval.ed_status == 'approved' %}
+                                <span class="stage-badge approved"><i class="fas fa-check-circle"></i> {% translate "Approved" %}</span>
+                            {% elif latest_approval.ed_status == 'rejected' %}
+                                <span class="stage-badge rejected"><i class="fas fa-times-circle"></i> {% translate "Declined" %}</span>
+                            {% else %}
+                                <span class="stage-badge pending"><i class="fas fa-clock"></i> {% translate "Pending" %}</span>
+                            {% endif %}
+                            {% if can_admin_reset_design and stage_reset_meta.ed.can_reset %}
+                                <button type="button" class="stage-undo-btn" {% activity_attrs 'design_approval.reset' %}
+                                        data-reset-stage-btn="ed"
+                                        data-reset-stage-label="ED"
+                                        data-reset-cycle="{{ latest_approval.cycle }}"
+                                        data-reset-current-status="{{ latest_approval.ed_status }}"
+                                        data-reset-decided-at="{{ stage_reset_meta.ed.decided_at_iso }}"
+                                        title="{% translate 'Reset ED decision' %}"
+                                        aria-label="{% translate 'Reset ED decision' %}">
+                                    <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="cad-ptm-card-body">
+                        {% if latest_approval.ed_reviewer and latest_approval.ed_status != 'pending' and activities.design.history and activities.design_approval.history %}
+                            <div class="card-reviewer-meta">
+                                <span class="reviewer-name">{{ latest_approval.ed_reviewer.username }}</span>
+                                {% if latest_approval.ed_decided_at %}
+                                    <time class="reviewer-time">{{ latest_approval.ed_decided_at|date:"M d, H:i" }}</time>
+                                {% endif %}
+                            </div>
+                            {% if latest_approval.ed_change_type %}
+                                <span class="stage-classification classification-{{ latest_approval.ed_change_type }}">
+                                    {{ latest_approval.ed_change_type|title }} {% translate "Change" %}
+                                </span>
+                            {% endif %}
+                            {% if latest_approval.ed_comment %}
+                                <p class="card-reviewer-comment">{{ latest_approval.ed_comment }}</p>
+                            {% endif %}
+                        {% else %}
+                            <span class="card-empty-prompt">{% if latest_approval.ed_status == 'pending' %}{% translate "Awaiting ED decision" %}{% elif latest_approval.ed_status == 'skipped_uploader' %}{% translate "Skipped — Uploader" %}{% else %}{{ latest_approval.get_ed_status_display }}{% endif %}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if latest_approval.md_status != 'not_required' %}
+                <!-- MD Status Card (Historical) -->
+                <div class="cad-ptm-card" data-review-card="md" data-stage-status="{{ latest_approval.md_status }}">
+                    <div class="cad-ptm-card-header">
+                        <span class="card-role-title">MD</span>
+                        <div class="stage-header-actions">
+                            {% if latest_approval.md_status == 'skipped_uploader' %}
+                                <span class="stage-badge skipped"><i class="fas fa-forward"></i> {% translate "Skipped — Uploader" %}</span>
+                            {% elif latest_approval.md_status == 'approved' %}
+                                <span class="stage-badge approved"><i class="fas fa-check-circle"></i> {% translate "Approved" %}</span>
+                            {% elif latest_approval.md_status == 'rejected' %}
+                                <span class="stage-badge rejected"><i class="fas fa-times-circle"></i> {% translate "Declined" %}</span>
+                            {% else %}
+                                <span class="stage-badge pending"><i class="fas fa-clock"></i> {% translate "Pending" %}</span>
+                            {% endif %}
+                            {% if can_admin_reset_design and stage_reset_meta.md.can_reset %}
+                                <button type="button" class="stage-undo-btn" {% activity_attrs 'design_approval.reset' %}
+                                        data-reset-stage-btn="md"
+                                        data-reset-stage-label="MD"
+                                        data-reset-cycle="{{ latest_approval.cycle }}"
+                                        data-reset-current-status="{{ latest_approval.md_status }}"
+                                        data-reset-decided-at="{{ stage_reset_meta.md.decided_at_iso }}"
+                                        title="{% translate 'Reset MD decision' %}"
+                                        aria-label="{% translate 'Reset MD decision' %}">
+                                    <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="cad-ptm-card-body">
+                        {% if latest_approval.md_reviewer and latest_approval.md_status != 'pending' and activities.design.history and activities.design_approval.history %}
+                            <div class="card-reviewer-meta">
+                                <span class="reviewer-name">{{ latest_approval.md_reviewer.username }}</span>
+                                {% if latest_approval.md_decided_at %}
+                                    <time class="reviewer-time">{{ latest_approval.md_decided_at|date:"M d, H:i" }}</time>
+                                {% endif %}
+                            </div>
+                            {% if latest_approval.md_change_type %}
+                                <span class="stage-classification classification-{{ latest_approval.md_change_type }}">
+                                    {{ latest_approval.md_change_type|title }} {% translate "Change" %}
+                                </span>
+                            {% endif %}
+                            {% if latest_approval.md_comment %}
+                                <p class="card-reviewer-comment">{{ latest_approval.md_comment }}</p>
+                            {% endif %}
+                        {% else %}
+                            <span class="card-empty-prompt">{% if latest_approval.md_status == 'pending' %}{% translate "Awaiting MD decision" %}{% elif latest_approval.md_status == 'skipped_uploader' %}{% translate "Skipped — Uploader" %}{% else %}{{ latest_approval.get_md_status_display }}{% endif %}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            {% elif design_image.approval_status == 'pending' %}
+                <div class="cad-ptm-card" data-review-card="cad" data-stage-status="not_submitted">
+                    <div class="cad-ptm-card-header"><span class="card-role-title">CAD</span><span class="stage-badge pending">{% translate "Not submitted" %}</span></div>
+                    <div class="cad-ptm-card-body"><span class="card-empty-prompt">{% translate "Not submitted for CAD review" %}</span></div>
+                </div>
+                <div class="cad-ptm-card" data-review-card="ptm" data-stage-status="not_submitted">
+                    <div class="cad-ptm-card-header"><span class="card-role-title">PTM</span><span class="stage-badge pending">{% translate "Not submitted" %}</span></div>
+                    <div class="cad-ptm-card-body"><span class="card-empty-prompt">{% translate "Not submitted for PTM review" %}</span></div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Active Review Action Controls (Admin, CAD, PTM, or Historical ED/MD) -->
+        {% if can_admin_review and design_image.uploaded_by_id != request.user.pk %}
+            {% if latest_approval.cad_status == 'pending' or latest_approval.ptm_status == 'pending' or latest_approval.ed_status == 'pending' or latest_approval.md_status == 'pending' %}
+                <form class="review-decision-form admin-review-form" method="POST" id="adminReviewForm" {% activity_any_attrs 'design_approval.approve' 'design_approval.reject' %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="review">
+                    <div class="admin-stage-select-row">
+                        <span class="admin-review-as-label">{% translate "Review as:" %}</span>
+                        {% if latest_approval.cad_status == 'pending' %}
+                            <label class="admin-stage-option">
+                                <input type="radio" name="stage" value="cad" checked>
+                                <span>CAD</span>
+                            </label>
+                        {% endif %}
+                        {% if latest_approval.ptm_status == 'pending' %}
+                            <label class="admin-stage-option">
+                                <input type="radio" name="stage" value="ptm" {% if latest_approval.cad_status != 'pending' %}checked{% endif %}>
+                                <span>PTM</span>
+                            </label>
+                        {% endif %}
+                        {% if latest_approval.ed_status == 'pending' %}
+                            <label class="admin-stage-option">
+                                <input type="radio" name="stage" value="ed" {% if latest_approval.cad_status != 'pending' and latest_approval.ptm_status != 'pending' %}checked{% endif %}>
+                                <span>ED</span>
+                            </label>
+                        {% endif %}
+                        {% if latest_approval.md_status == 'pending' %}
+                            <label class="admin-stage-option">
+                                <input type="radio" name="stage" value="md" {% if latest_approval.cad_status != 'pending' and latest_approval.ptm_status != 'pending' and latest_approval.ed_status != 'pending' %}checked{% endif %}>
+                                <span>MD</span>
+                            </label>
+                        {% endif %}
+                    </div>
+                    <div class="review-action-row">
+                        <div class="change-type-segment" role="radiogroup" aria-label="{% translate 'Change Type' %}">
+                            <label class="segment-label">
+                                <input type="radio" name="change_type" value="minor" checked>
+                                <span class="segment-pill">{% translate "Minor" %}</span>
+                            </label>
+                            <label class="segment-label">
+                                <input type="radio" name="change_type" value="major">
+                                <span class="segment-pill">{% translate "Major" %}</span>
+                            </label>
+                        </div>
+                        <div class="review-buttons-compact">
+                            <button type="submit" name="decision" value="approved" {% activity_attrs 'design_approval.approve' %} class="review-btn btn-approve">
+                                <i class="fas fa-check"></i> {% translate "Approve" %}
+                            </button>
+                            <button type="submit" name="decision" value="rejected" {% activity_attrs 'design_approval.reject' %} class="review-btn btn-reject">
+                                <i class="fas fa-times"></i> {% translate "Reject" %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            {% endif %}
+        {% elif can_review_as_cad and latest_approval.cad_status == 'pending' %}
+            <form class="review-decision-form" method="POST" id="cadReviewForm" data-review-panel="cad" {% activity_any_attrs 'design_approval.approve' 'design_approval.reject' %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="review">
+                <input type="hidden" name="stage" value="cad">
+                <div class="review-action-row">
+                    <div class="change-type-segment" role="radiogroup" aria-label="{% translate 'Change Type' %}">
+                        <label class="segment-label">
+                            <input type="radio" name="change_type" value="minor" checked>
+                            <span class="segment-pill">{% translate "Minor" %}</span>
+                        </label>
+                        <label class="segment-label">
+                            <input type="radio" name="change_type" value="major">
+                            <span class="segment-pill">{% translate "Major" %}</span>
+                        </label>
+                    </div>
+                    <div class="review-buttons-compact">
+                        <button type="submit" name="decision" value="approved" {% activity_attrs 'design_approval.approve' %} class="review-btn btn-approve">
+                            <i class="fas fa-check"></i> {% translate "Approve" %}
+                        </button>
+                        <button type="submit" name="decision" value="rejected" {% activity_attrs 'design_approval.reject' %} class="review-btn btn-reject">
+                            <i class="fas fa-times"></i> {% translate "Reject" %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {% elif can_review_as_ptm and latest_approval.ptm_status == 'pending' %}
+            <form class="review-decision-form" method="POST" id="ptmReviewForm" data-review-panel="ptm" {% activity_any_attrs 'design_approval.approve' 'design_approval.reject' %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="review">
+                <input type="hidden" name="stage" value="ptm">
+                <div class="review-action-row">
+                    <div class="change-type-segment" role="radiogroup" aria-label="{% translate 'Change Type' %}">
+                        <label class="segment-label">
+                            <input type="radio" name="change_type" value="minor" checked>
+                            <span class="segment-pill">{% translate "Minor" %}</span>
+                        </label>
+                        <label class="segment-label">
+                            <input type="radio" name="change_type" value="major">
+                            <span class="segment-pill">{% translate "Major" %}</span>
+                        </label>
+                    </div>
+                    <div class="review-buttons-compact">
+                        <button type="submit" name="decision" value="approved" {% activity_attrs 'design_approval.approve' %} class="review-btn btn-approve">
+                            <i class="fas fa-check"></i> {% translate "Approve" %}
+                        </button>
+                        <button type="submit" name="decision" value="rejected" {% activity_attrs 'design_approval.reject' %} class="review-btn btn-reject">
+                            <i class="fas fa-times"></i> {% translate "Reject" %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {% elif can_review_as_ed and latest_approval.ed_status == 'pending' %}
+            <form class="review-decision-form" method="POST" id="edReviewForm" data-review-panel="ed" {% activity_any_attrs 'design_approval.approve' 'design_approval.reject' %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="review">
+                <input type="hidden" name="stage" value="ed">
+                <div class="review-action-row">
+                    <div class="change-type-segment" role="radiogroup" aria-label="{% translate 'Change Type' %}">
+                        <label class="segment-label">
+                            <input type="radio" name="change_type" value="minor" checked>
+                            <span class="segment-pill">{% translate "Minor" %}</span>
+                        </label>
+                        <label class="segment-label">
+                            <input type="radio" name="change_type" value="major">
+                            <span class="segment-pill">{% translate "Major" %}</span>
+                        </label>
+                    </div>
+                    <div class="review-buttons-compact">
+                        <button type="submit" name="decision" value="approved" {% activity_attrs 'design_approval.approve' %} class="review-btn btn-approve">
+                            <i class="fas fa-check"></i> {% translate "Approve" %}
+                        </button>
+                        <button type="submit" name="decision" value="rejected" {% activity_attrs 'design_approval.reject' %} class="review-btn btn-reject">
+                            <i class="fas fa-times"></i> {% translate "Reject" %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {% elif can_review_as_md and latest_approval.md_status == 'pending' %}
+            <form class="review-decision-form" method="POST" id="mdReviewForm" data-review-panel="md" {% activity_any_attrs 'design_approval.approve' 'design_approval.reject' %}>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="review">
+                <input type="hidden" name="stage" value="md">
+                <div class="review-action-row">
+                    <div class="change-type-segment" role="radiogroup" aria-label="{% translate 'Change Type' %}">
+                        <label class="segment-label">
+                            <input type="radio" name="change_type" value="minor" checked>
+                            <span class="segment-pill">{% translate "Minor" %}</span>
+                        </label>
+                        <label class="segment-label">
+                            <input type="radio" name="change_type" value="major">
+                            <span class="segment-pill">{% translate "Major" %}</span>
+                        </label>
+                    </div>
+                    <div class="review-buttons-compact">
+                        <button type="submit" name="decision" value="approved" {% activity_attrs 'design_approval.approve' %} class="review-btn btn-approve">
+                            <i class="fas fa-check"></i> {% translate "Approve" %}
+                        </button>
+                        <button type="submit" name="decision" value="rejected" {% activity_attrs 'design_approval.reject' %} class="review-btn btn-reject">
+                            <i class="fas fa-times"></i> {% translate "Reject" %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        {% endif %}
+
+        <!-- Collapsible Approval History Drawer -->
+        {% if activities.design.history and activities.design_approval.history and workspace_cycles %}
+            <details class="approval-history-drawer">
+                <summary><i class="fas fa-history"></i> {% translate "Approval Cycles & History" %}</summary>
+                <div class="history-drawer-content">
+                    <article class="workspace-upload-event">
+                        <span class="workspace-event-dot"></span>
+                        <strong>{% translate "Original upload" %}</strong>
+                        <p>{{ design_image.uploaded_by.username|default:"—" }}</p>
+                        <time>{{ design_image.uploaded_at|date:"M d, Y H:i" }}</time>
+                    </article>
+                    {% for cycle in workspace_cycles %}
+                        <details class="workspace-cycle" data-history-cycle="{{ cycle.record.cycle }}" {% if cycle.record.cycle == latest_approval.cycle %}open{% endif %}>
+                            <summary>
+                                <strong>{% translate "Cycle" %} {{ cycle.record.cycle }}</strong>
+                                <span class="review-status {{ cycle.record.status }}">{{ cycle.record.get_status_display }}</span>
+                            </summary>
+                            {% if cycle.transition %}
+                                <p class="cycle-transition-note"><small>{% translate "Transitioned CAD/ED/MD → CAD/PTM" %} · {{ cycle.transition.transitioned_at|date:"M d, H:i" }}{% if cycle.transition.reopened_from_legacy_rejection %} · {% translate "Reopened from legacy ED/MD rejection" %}{% endif %}</small></p>
+                            {% endif %}
+                            {% for snap in cycle.snapshots %}
+                                <div class="cycle-event-row">
+                                    <div>
+                                        <strong class="event-role">{{ snap.role }}</strong>
+                                        <span class="review-status {{ snap.status }}">{{ snap.label }}</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                            {% for event in cycle.events %}
+                                {% if event.is_reset %}
+                                <div class="cycle-event-row cycle-reset-row" data-reset-audit-id="{{ event.audit_id }}">
+                                    <div>
+                                        <strong class="event-role">{{ event.role }}</strong>
+                                        <span class="review-status reset"><i class="fas fa-undo-alt" aria-hidden="true"></i> {{ event.label }}</span>
+                                    </div>
+                                    <div class="card-reviewer-meta">
+                                        <span>{% translate "Was" %} {{ event.previous_label }} · {{ event.previous_reviewer }}</span>
+                                        {% if event.previous_decided_at %}<time>{{ event.previous_decided_at|date:"M d, H:i" }}</time>{% endif %}
+                                    </div>
+                                    <div class="card-reviewer-meta">
+                                        <span>{% translate "Reset by" %} {{ event.reviewer }}</span>
+                                        <time>{{ event.timestamp|date:"M d, H:i" }}</time>
+                                    </div>
+                                    {% if event.comment %}
+                                        <p class="event-comment">{{ event.comment }}</p>
+                                    {% endif %}
+                                    {% if event.previous_comment %}
+                                        <p class="event-comment">{% translate "Previous:" %} {{ event.previous_comment }}</p>
+                                    {% endif %}
+                                </div>
+                                {% else %}
+                                <div class="cycle-event-row">
+                                    <div>
+                                        <strong class="event-role">{{ event.role }}</strong>
+                                        <span class="review-status {{ event.status }}">{{ event.label }}</span>
+                                    </div>
+                                    <div class="card-reviewer-meta">
+                                        <span>{{ event.reviewer }}</span>
+                                        <time>{{ event.timestamp|date:"M d, H:i" }}</time>
+                                    </div>
+                                    {% if event.classification %}
+                                        <span class="stage-classification classification-{{ event.classification }}">
+                                            {{ event.classification|title }}
+                                        </span>
+                                    {% endif %}
+                                    {% if event.comment %}
+                                        <p class="event-comment">{{ event.comment }}</p>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </details>
+                    {% endfor %}
+                </div>
+            </details>
+        {% endif %}
+    </header>
+
+    <!-- REGION B: Flexible Middle (Pattern Chat History) -->
+    <main class="pattern-chat-middle-region" id="patternChatMiddleRegion">
+        <div class="pattern-chat-messages" id="patternChatMessages" role="log" aria-live="polite">
+            <div class="chat-loading-placeholder">
+                <i class="fas fa-spinner fa-spin"></i> {% translate "Loading pattern messages…" %}
+            </div>
+        </div>
+    </main>
+
+    <!-- REGION C: Fixed Bottom (WhatsApp-Style Chat Input Bar) -->
+    <footer class="pattern-chat-bottom-region" id="patternChatBottomRegion" data-chat-contract="bug015-voice-preview-v2">
+        {% if activities.design.chat_send_text or activities.design.chat_send_voice %}
+            <!-- Popover for quick emojis -->
+            <div class="chat-emoji-popover" id="chatEmojiPopover" hidden>
+                <div class="emoji-grid">
+                    <button type="button" class="emoji-btn">👍</button>
+                    <button type="button" class="emoji-btn">👎</button>
+                    <button type="button" class="emoji-btn">✅</button>
+                    <button type="button" class="emoji-btn">❌</button>
+                    <button type="button" class="emoji-btn">😊</button>
+                    <button type="button" class="emoji-btn">🙏</button>
+                    <button type="button" class="emoji-btn">👌</button>
+                    <button type="button" class="emoji-btn">👏</button>
+                    <button type="button" class="emoji-btn">🔥</button>
+                    <button type="button" class="emoji-btn">❤️</button>
+                    <button type="button" class="emoji-btn">✂️</button>
+                    <button type="button" class="emoji-btn">📐</button>
+                    <button type="button" class="emoji-btn">🧵</button>
+                    <button type="button" class="emoji-btn">⚠️</button>
+                    <button type="button" class="emoji-btn">💡</button>
+                    <button type="button" class="emoji-btn">🤔</button>
+                </div>
+            </div>
+
+            <div class="chat-composer-status" id="chatComposerStatus" role="status" aria-live="polite" hidden></div>
+
+            <!-- Standard Input Row -->
+            <div class="chat-input-row" id="chatInputRow">
+                <button type="button" class="chat-btn-emoji" id="chatEmojiBtn" title="{% translate 'Insert emoji' %}" aria-label="{% translate 'Insert emoji' %}">
+                    <i class="far fa-smile"></i>
+                </button>
+                <div class="chat-input-wrapper">
+                    <textarea class="chat-textarea" id="chatInputText" rows="1" placeholder="{% translate 'Type a message…' %}" maxlength="4000"></textarea>
+                </div>
+                <button type="button" class="chat-btn-action" id="chatActionBtn" data-mode="mic" title="{% translate 'Record voice note' %}" aria-label="{% translate 'Record voice note' %}">
+                    <i class="fas fa-microphone"></i>
+                </button>
+            </div>
+
+            <!-- Voice Recording State Bar (Shown while recording) -->
+            <div class="chat-recording-bar" id="chatRecordingBar" hidden>
+                <div class="recording-indicator">
+                    <span class="recording-pulse-dot" aria-hidden="true"></span>
+                    <span class="recording-timer" id="chatRecordingTimer">0:00</span>
+                </div>
+                <div class="recording-controls">
+                    <button type="button" class="recording-cancel-btn" id="chatRecordingCancel" title="{% translate 'Discard recording' %}" aria-label="{% translate 'Discard recording' %}">
+                        <i class="fas fa-trash" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="recording-stop-btn" id="chatRecordingStop" title="{% translate 'Stop recording and preview' %}" aria-label="{% translate 'Stop recording and preview' %}">
+                        <i class="fas fa-stop" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Voice Preview State Bar (Shown after stopping before explicit Send) -->
+            <div class="chat-voice-preview-bar" id="chatVoicePreviewBar" hidden>
+                <button type="button" class="preview-play-btn" id="chatPreviewPlay" title="{% translate 'Play voice preview' %}" aria-label="{% translate 'Play voice preview' %}" aria-pressed="false">
+                    <i class="fas fa-play" aria-hidden="true"></i>
+                </button>
+                <div class="preview-progress-wrap">
+                    <div class="preview-progress-track" id="chatPreviewTrack">
+                        <div class="preview-progress-fill" id="chatPreviewProgressFill"></div>
+                        <input type="range" class="chat-preview-seek" id="chatPreviewSeek" min="0" max="1000" step="1" value="0" aria-label="{% translate 'Seek voice preview' %}">
+                    </div>
+                </div>
+                <span class="preview-timer" id="chatPreviewTimer">0:00 / 0:00</span>
+                <div class="preview-controls">
+                    <button type="button" class="preview-discard-btn" id="chatPreviewDiscard" title="{% translate 'Discard voice recording' %}" aria-label="{% translate 'Discard voice recording' %}">
+                        <i class="fas fa-trash" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="preview-send-btn" id="chatPreviewSend" title="{% translate 'Send voice message' %}" aria-label="{% translate 'Send voice message' %}">
+                        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+        {% else %}
+            <div class="chat-readonly-notice">
+                <i class="fas fa-lock"></i> {% translate "Read-only: You do not have permission to post messages." %}
+            </div>
+        {% endif %}
+    </footer>
+    {% if can_admin_reset_design %}
+    <div class="comparison-reset-backdrop" data-reset-confirm-dialog hidden role="dialog" aria-modal="true" aria-labelledby="comparisonResetTitle">
+        <div class="comparison-reset-dialog">
+            <form method="POST" class="comparison-reset-form" data-reset-confirm-form>
+                {% csrf_token %}
+                <input type="hidden" name="stage" value="" data-reset-input-stage>
+                <input type="hidden" name="expected_cycle" value="" data-reset-input-cycle>
+                <input type="hidden" name="expected_stage_status" value="" data-reset-input-status>
+                <input type="hidden" name="expected_decided_at" value="" data-reset-input-decided-at>
+                <h3 id="comparisonResetTitle" data-reset-dialog-title>{% translate "Reset approval decision?" %}</h3>
+                <p class="comparison-reset-desc" data-reset-dialog-body>{% translate "This stage will return to Pending while all other stage decisions and history remain unchanged." %}</p>
+                <label class="comparison-reset-label" for="comparisonResetReason">{% translate "Reset Reason" %} <span>({% translate "Optional" %})</span></label>
+                <textarea id="comparisonResetReason" class="comparison-reset-textarea" name="reason" rows="2" maxlength="1000" placeholder="{% translate 'Optional note for audit trail...' %}"></textarea>
+                <div class="comparison-reset-actions">
+                    <button type="button" class="review-btn btn-reset-cancel" data-reset-cancel>{% translate "Cancel" %}</button>
+                    <button type="submit" class="review-btn btn-reset-confirm" data-reset-submit>{% translate "Reset to Pending" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+<script type="application/json" id="design-review-voice-notes">[]</script>

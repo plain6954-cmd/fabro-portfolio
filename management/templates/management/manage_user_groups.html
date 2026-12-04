@@ -1,0 +1,49 @@
+{% load i18n %}
+<h1>{% translate "Manage User Groups & Privileges" %}</h1>
+
+<h2>{% translate "Create User Group" %}</h2>
+<form method="POST">{% csrf_token %}
+    <input type="text" name="group_name" placeholder="{% translate "Group Name" %}" required>
+    <button type="submit" name="create_group">{% translate "Create Group" %}</button>
+</form>
+
+<h2>{% translate "User Groups" %}</h2>
+{% for group in groups %}
+    <div style="border:1px solid #ccc; padding:10px; margin:10px 0;">
+        <strong>{{ group.name }}</strong>
+        <form method="POST" style="display:inline;">{% csrf_token %}
+            <input type="hidden" name="group_id" value="{{ group.id }}">
+            <button type="submit" name="delete_group" onclick="return confirm(window.FabroI18n.gettext('Delete group?'))">{% translate "Delete" %}</button>
+        </form>
+        <form method="POST">{% csrf_token %}
+            <input type="hidden" name="group_id" value="{{ group.id }}">
+            <label>{% translate "Privileges (select multiple):" %}</label>
+            <select name="privileges" multiple size="5">
+                {% for p in privileges %}
+                <option value="{{ p.id }}" {% if p in group.privileges.all %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" name="update_privileges">{% translate "Update Privileges" %}</button>
+        </form>
+    </div>
+{% endfor %}
+
+<h2>{% translate "Create Privilege" %}</h2>
+<form method="POST">{% csrf_token %}
+    <input type="text" name="priv_name" placeholder="{% translate "Privilege Name" %}" required>
+    <input type="text" name="pages" placeholder="{% translate "Allowed Pages (comma-separated)" %}">
+    <button type="submit" name="create_privilege">{% translate "Create Privilege" %}</button>
+</form>
+
+<h2>{% translate "Privileges" %}</h2>
+<ul>
+    {% for p in privileges %}
+        <li>
+            <strong>{{ p.name }}</strong> — Pages: {{ p.allowed_pages|join:", " }}
+            <form method="POST" style="display:inline;">{% csrf_token %}
+                <input type="hidden" name="priv_id" value="{{ p.id }}">
+                <button type="submit" name="delete_privilege" onclick="return confirm(window.FabroI18n.gettext('Delete privilege?'))">{% translate "Delete" %}</button>
+            </form>
+        </li>
+    {% endfor %}
+</ul>
